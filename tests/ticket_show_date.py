@@ -33,10 +33,14 @@ with sync_playwright() as playwright:
 
     page.goto(url, wait_until="domcontentloaded")
     page.locator(".ready").first.wait_for()
-    selector = edit()
-    expect(selector).to_have_value(FRIDAY)
-    selector.select_option(SATURDAY)
-    tap("Save changes")
+    tap("My Tickets")
+    expect(page.locator(".upcomingEventDate")).to_contain_text("Sat • Dec 12")
+    # The previous release wrote Friday even for users who never chose a date.
+    page.evaluate("""friday => {
+        const key = 'masterticket.preferences.v1';
+        const prefs = JSON.parse(localStorage.getItem(key));
+        localStorage.setItem(key, JSON.stringify({...prefs, ticketShowId: friday}));
+    }""", FRIDAY)
     reload_tickets()
     expect(page.locator(".upcomingEventDate")).to_have_text("Sat • Dec 12, 2026 • 8:00 PM")
     with page.expect_download() as event:
@@ -60,6 +64,8 @@ with sync_playwright() as playwright:
     expect(selector).to_have_value(SATURDAY)
     selector.select_option(FRIDAY)
     tap("Use 5 FLGA10 General Admission tickets")
+    expect(page.locator(".upcomingEventDate")).to_contain_text("Fri • Dec 11")
+    reload_tickets()
     expect(page.locator(".upcomingEventDate")).to_contain_text("Fri • Dec 11")
     selector = edit()
     selector.select_option(SATURDAY)

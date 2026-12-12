@@ -3,7 +3,7 @@ import { catalog, cities, ticketShows } from "./events";
 
 const key = "masterticket.preferences.v1";
 const initial = {
-  ticketShowId: catalog[0].id,
+  ticketShowOverride: undefined as string | undefined,
   profile: "Kyle Finberg",
   city: cities[0],
   inbox: 2,
@@ -36,7 +36,8 @@ function read() {
     })));
   }
   return {
-    ticketShowId: ticketShows.find(show => show.id === data.ticketShowId)?.id ?? initial.ticketShowId,
+    // Earlier builds wrote Friday on every visit, even when no date was chosen.
+    ticketShowOverride: ticketShows.find(show => show.id === data.ticketShowOverride)?.id,
     profile: typeof data.profile === "string" && data.profile.trim() && data.profile.length <= 48
       ? data.profile.trim() : initial.profile,
     city: cities.includes(data.city) ? data.city : initial.city,

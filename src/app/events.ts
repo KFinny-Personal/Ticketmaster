@@ -47,6 +47,8 @@ export const ticketShows = catalog.filter(show =>
   ["2026-12-11", "2026-12-12"].includes(show.localDate)
 ).sort((a, b) => a.localDate.localeCompare(b.localDate));
 
+export const defaultTicketShow = ticketShows.find(show => show.localDate === "2026-12-12") ?? catalog[0];
+
 export function ticketDay(show: Show) {
   return new Date(show.localDate + "T12:00:00Z").toLocaleDateString("en-US", {
     month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
@@ -80,7 +82,7 @@ export function lineup(city: string, today?: string) {
   const m =
     snapshot.markets.find((m) => m.name === city) ?? snapshot.markets[0];
   const popular = indices(m.popular);
-  // Lead the LA rail with the same Friday show as My Tickets.
+  // Keep the Friday seat snapshot pinned in the LA discovery rail.
   // Keep Saturday searchable without showing two Summit cards in this rail.
   const featured = popular.slice(0, 6);
   if (m.name === "Los Angeles, California, US") {

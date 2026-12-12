@@ -132,6 +132,7 @@ with sync_playwright() as pw:
         expect(page.locator(".account header small").first).to_have_text("kylefinberg@icloud.com")
         tap("Edit Details")
         expect(page.get_by_label("Display name")).to_have_value("Kyle Finberg")
+        page.get_by_label("Show date").select_option(show["id"])
         tap("Row 8, seats 9–14")
         open_order(page)
         tap("Open ticket 1")

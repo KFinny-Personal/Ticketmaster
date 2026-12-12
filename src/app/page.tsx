@@ -31,6 +31,7 @@ import {
   refreshed,
   cities,
   venueDay,
+  defaultTicketShow,
   ticketShows,
   type Show,
 } from "./events";
@@ -213,8 +214,8 @@ export default function MasterTicket() {
   }, [confirmation]);
   const [tab, setTab] = useState(0),
     [stage, setStage] = useState(0);
-  const { ticketShowId, profile, recent, saved, likes, options, city, inbox, change, unavailable } = usePreferences();
-  const ticketShow = ticketShows.find(show => show.id === ticketShowId) ?? catalog[0];
+  const { ticketShowOverride, profile, recent, saved, likes, options, city, inbox, change, unavailable } = usePreferences();
+  const ticketShow = ticketShows.find(show => show.id === ticketShowOverride) ?? defaultTicketShow;
   const [today, setToday] = useState<string>();
   useEffect(() => {
     // All four supported markets use Pacific time, including Las Vegas.
@@ -858,14 +859,14 @@ export default function MasterTicket() {
             {sheet === "Edit Details" && (
               <TicketEditor
                 switchSeats={(next, undo, showId) => {
-                  change({ ticketShowId: showId });
+                  change({ ticketShowOverride: showId });
                   switchSeats(next, undo);
                 }}
                 previous={previousSeats}
                 seats={seats}
                 profile={profile}
                 save={(next, name, stored, showId) => {
-                  change({ profile: name, ticketShowId: showId });
+                  change({ profile: name, ticketShowOverride: showId });
                   setPreviousSeats(null);
                   setSeatNotice("");
                   setSeats(next);
