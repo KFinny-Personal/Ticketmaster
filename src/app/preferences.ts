@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { catalog, cities } from "./events";
+import { catalog, cities, ticketShows } from "./events";
 
 const key = "masterticket.preferences.v1";
 const initial = {
+  ticketShowId: catalog[0].id,
   profile: "Kyle Finberg",
   city: cities[0],
   inbox: 2,
@@ -35,6 +36,7 @@ function read() {
     })));
   }
   return {
+    ticketShowId: ticketShows.find(show => show.id === data.ticketShowId)?.id ?? initial.ticketShowId,
     profile: typeof data.profile === "string" && data.profile.trim() && data.profile.length <= 48
       ? data.profile.trim() : initial.profile,
     city: cities.includes(data.city) ? data.city : initial.city,

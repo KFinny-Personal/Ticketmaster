@@ -1,10 +1,10 @@
-import { catalog } from "./events";
+import { useTicketShow } from "./ticket-show";
 import "./artist-pass.css";
 
 export const artistAccess = "Backstage · Artist Lounge";
 
 export function ArtistPass({ position }: { position: string }) {
-  const show = catalog[0];
+  const show = useTicketShow();
   return (
     <article className="ticketCard artistPass" aria-label="Artist Pass · All Access">
       <header className="artistMast"><strong>Artist Pass</strong><span>{position} </span></header>

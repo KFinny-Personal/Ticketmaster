@@ -42,6 +42,17 @@ export const catalog = [
   ...snapshot.events.filter((e) => e.id !== pin.id),
 ].map((show, index) => ({ ...show, index }));
 export type Show = (typeof catalog)[number];
+export const ticketShows = catalog.filter(show =>
+  show.name === pin.name && show.venue === pin.venue &&
+  ["2026-12-11", "2026-12-12"].includes(show.localDate)
+).sort((a, b) => a.localDate.localeCompare(b.localDate));
+
+export function ticketDay(show: Show) {
+  return new Date(show.localDate + "T12:00:00Z").toLocaleDateString("en-US", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  });
+}
+
 const position = new Map(catalog.map((e) => [e.id, e.index]));
 function indices(ids: string[]) {
   return ids

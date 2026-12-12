@@ -15,7 +15,8 @@ import {
   Check,
   Undo2,
 } from "lucide-react";
-import { catalog } from "./events";
+import { useTicketShow } from "./ticket-show";
+import { ticketDay, ticketShows, type Show } from "./events";
 import { useEventPrice } from "./pricing";
 import { dec11OpenRuns, dec11Selection } from "./section107b";
 import "./tickets.css";
@@ -64,8 +65,8 @@ const floorPresale: Seat[] = Array.from({ length: 5 }, (_, index) => ({
   Row: "",
   Seat: "",
 }));
-export function listedPrice(seat: Seat) {
-  return !seat.admission && seat.Section === "107B" &&
+export function listedPrice(seat: Seat, show: Show) {
+  return show.localDate === "2026-12-11" && !seat.admission && seat.Section === "107B" &&
     seat.Row === "2" &&
     ["1", "2", "3", "4", "5"].includes(seat.Seat)
     ? "$137.24"
@@ -168,18 +169,22 @@ export function sameGroup(a: Seat[], b: Seat[]) {
 
 type EditorProps = {
   previous: Seat[] | null;
-  switchSeats: (seats: Seat[], undo?: boolean) => void;
+  switchSeats: (seats: Seat[], undo: boolean, showId: string) => void;
   seats: Seat[];
   profile: string;
-  save: (seats: Seat[], name: string, stored: boolean) => void;
+  save: (seats: Seat[], name: string, stored: boolean, showId: string) => void;
 };
 export function TicketEditor({
   seats,
   profile,
   save,
-  switchSeats,
+  switchSeats: applyPreset,
   previous,
 }: EditorProps) {
+  const savedShow = useTicketShow();
+  const [showId, setShowId] = useState(savedShow.id);
+  const show = ticketShows.find(item => item.id === showId) ?? savedShow;
+  const switchSeats = (group: Seat[], undo = false) => applyPreset(group, undo, show.id);
   const [draft, setDraft] = useState(seats);
   const [name, setName] = useState(profile);
   const next = draft.map(normalizeSeat);
@@ -198,7 +203,7 @@ export function TicketEditor({
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready) return;
-        save(next, name.trim(), storeSeats(next));
+        save(next, name.trim(), storeSeats(next), show.id);
       }}
     >
       <div className="editShow">
@@ -206,11 +211,19 @@ export function TicketEditor({
         <div>
           <h2>John Summit</h2>
           <small>
-            {catalog[0].date} · {catalog[0].time}
+            {show.date} · {show.time}
           </small>
         </div>
         <span className="sample">SEAT PREVIEW</span>
       </div>
+      <label className="showDateField">
+        Show date
+        <select value={show.id} onChange={event => setShowId(event.target.value)}>
+          {ticketShows.map(item => (
+            <option key={item.id} value={item.id}>{item.weekday}, {ticketDay(item)} · {item.time}</option>
+          ))}
+        </select>
+      </label>
       <section
         className="quickSeats"
         aria-label="Switch ticket previews"
@@ -368,6 +381,7 @@ export function MyTickets({
   openMap: () => void;
   seats: Seat[];
 }) {
+  const show = useTicketShow();
   const [wallet, setWallet] = useState<string[]>([]);
   const [past, setPast] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
@@ -457,7 +471,7 @@ export function MyTickets({
       openMap={openMap}
       openPreview={openPreview}
       undo={undo}
-      priceFor={listedPrice}
+      priceFor={seat => listedPrice(seat, show)}
       onBack={standaloneOrder ? closeOrder : undefined}
       onHelp={standaloneOrder ? help : undefined}
     />
@@ -528,10 +542,6 @@ export function MyTickets({
   );
 }
 
-const viewerDate = new Date(catalog[0].localDate + "T12:00:00Z").toLocaleDateString("en-US", {
-  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
-});
-
 function TicketHeaderLine({ text, as: Tag }: { text: string; as: "h1" | "p" }) {
   const lineRef = useRef<HTMLSpanElement>(null);
 
@@ -593,7 +603,7 @@ function TicketViewer({
   const viewer = useRef<HTMLElement>(null);
   const count = seats.length;
   const info = useRef<HTMLDialogElement>(null);
-  const show = catalog[0];
+  const show = useTicketShow();
   // Forward should reopen the last viewed seat without adding a browser
   // history entry for each swipe. Never overwrite a dialog or its parent.
   useLayoutEffect(() => {
@@ -609,7 +619,7 @@ function TicketViewer({
   const artist = current.admission === "artist";
   const pricing = useEventPrice(show);
   const [walletOpen, setWalletOpen] = useState(false);
-  const walletId = seatId(current);
+  const walletId = show.id + "/" + seatId(current);
   const added = wallet.includes(walletId);
 
   // All ticket previews share the already loaded Upcoming artwork. Keep the
@@ -620,11 +630,11 @@ function TicketViewer({
         <TicketCard
           key={seatId(seat)}
           seat={seat}
-          price={listedPrice(seat)}
+          price={listedPrice(seat, show)}
           position={`${seat.admission === "artist" ? "Pass" : "Ticket"} ${i + 1} of ${seats.length}`}
         />
       )),
-    [seats],
+    [seats, show],
   );
 
   useLayoutEffect(() => {
@@ -691,7 +701,7 @@ function TicketViewer({
             <p>{show.date} · {show.time} · {show.venue}</p>
           </> : <>
             <TicketHeaderLine as="h1" text={show.title} />
-            <TicketHeaderLine as="p" text={`${show.weekday.slice(0, 3)} • ${viewerDate} • ${show.time} - ${show.venue}`} />
+            <TicketHeaderLine as="p" text={`${show.weekday.slice(0, 3)} • ${ticketDay(show)} • ${show.time} - ${show.venue}`} />
           </>}
         </div>
       </header>
@@ -785,8 +795,8 @@ function TicketViewer({
             ) : fields.map((field) => (
               <div key={field}><dt>{field}</dt><dd>{current[field]}</dd></div>
             ))}
-            {isStandardAdult(current, listedPrice(current)) && <div><dt>Ticket type</dt><dd>Standard Adult</dd></div>}
-            <div><dt>{current.admission === "ga" ? "Ticket price" : listedPrice(current) ? "Seat · Dec 10" : "Seat price"}</dt><dd>{listedPrice(current) || "Not listed"}</dd></div>
+            {isStandardAdult(current, listedPrice(current, show)) && <div><dt>Ticket type</dt><dd>Standard Adult</dd></div>}
+            <div><dt>{current.admission === "ga" ? "Ticket price" : listedPrice(current, show) ? "Seat · Dec 10" : "Seat price"}</dt><dd>{listedPrice(current, show) || "Not listed"}</dd></div>
             {pricing.ranges.map(label => <div key={label}><dt>{current.admission === "ga" ? "Event range" : "Range"}</dt><dd>{label}</dd></div>)}
 
           </dl>

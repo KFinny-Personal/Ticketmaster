@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { defaults, listedPrice, sameGroup, seatId as id, type Seat } from "./tickets";
 import { dec11OpenCount, dec11SelectedCount, isOffered, sections, snapshotDate, type Point } from "./section107b";
-import { catalog } from "./events";
+import { type Show } from "./events";
 import "./seat-map.css";
 
 const money = (count: number) => "$" + ((count * 13724) / 100).toFixed(2);
@@ -168,6 +168,7 @@ function useChartNavigation() {
 }
 
 export function SeatMap({
+  show,
   seats,
   initialSection = "107B",
   initialRow,
@@ -176,6 +177,7 @@ export function SeatMap({
   dismiss,
   apply,
 }: {
+  show: Show;
   seats: Seat[];
   initialSection?: string;
   initialRow?: string;
@@ -281,7 +283,7 @@ export function SeatMap({
           Seat: String(suggestedFrom + i),
         }))
       : [];
-  const known = draft.every((s) => listedPrice(s));
+  const known = draft.every((s) => listedPrice(s, show));
   function toggle(s: Seat) {
     setInfo("");
     if (chosen.has(id(s))) {
@@ -295,7 +297,7 @@ export function SeatMap({
           s.Row +
           " · Seat " +
           s.Seat +
-          (listedPrice(s) ? " · " + listedPrice(s) + " saved Dec 10" : " · No seat price listed"),
+          (listedPrice(s, show) ? " · " + listedPrice(s, show) + " saved Dec 10" : " · No seat price listed"),
       );
     } else setTip("8-seat limit reached. Remove a seat first.");
   }
@@ -319,7 +321,7 @@ export function SeatMap({
         </button>
         <div>
           <b>John Summit</b>
-          <small>Seat preview · Dec 11 at 8:00 PM</small>
+          <small>Seat preview · {show.date} at {show.time}</small>
         </div>
         <button
           onClick={() => {
@@ -403,7 +405,7 @@ export function SeatMap({
             ? `${dec11OpenCount} open · ${dec11SelectedCount} selected in capture`
             : `${available} open · ${points.length} mapped`}
         </b>
-        <span>{snapshotDate(section)} snapshot · Not live</span>
+        <span>{show.localDate !== "2026-12-11" && "Friday map · "}{snapshotDate(section)} snapshot · Not live</span>
       </div>
       <div className="mapWindow">
         <div className="mapScroll" ref={view} {...handlers}>
@@ -526,7 +528,7 @@ export function SeatMap({
             onClick={() => {
               jumpTo(focusRow, false);
               setDraft(suggested);
-              setTip("Row " + focusRow + " selected · " + (suggested.every(s => listedPrice(s)) ? "Dec 10 prices" : "No seat price listed"));
+              setTip("Row " + focusRow + " selected · " + (suggested.every(s => listedPrice(s, show)) ? "Dec 10 prices" : "No seat price listed"));
               setInfo("");
             }}
           >
@@ -552,7 +554,7 @@ export function SeatMap({
                 </small>
                 <b>{s.admission === "artist" ? "Pass " + s.passNumber : s.admission === "ga" ? "GA · " + (i + 1) : "Seat " + s.Seat}</b>
                 <small className="mapPrice">
-                  {listedPrice(s) || "Unpriced"}
+                  {listedPrice(s, show) || "Unpriced"}
                 </small>
               </span>
               <X size={12} />
@@ -585,7 +587,7 @@ export function SeatMap({
           {known && draft.length > 0 && <b>{money(draft.length)}</b>}
         </button>
         <small>
-          {known && draft.length ? "Dec 10 prices" : "Seat preview"} · {catalog[0].url && <a href={catalog[0].url} target="_blank" rel="noopener noreferrer">Check Ticketmaster prices ↗</a>}
+          {known && draft.length ? "Dec 10 prices" : "Seat preview"} · {show.url && <a href={show.url} target="_blank" rel="noopener noreferrer">Check Ticketmaster prices ↗</a>}
         </small>
       </footer>
     </dialog>

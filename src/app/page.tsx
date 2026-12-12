@@ -31,8 +31,10 @@ import {
   refreshed,
   cities,
   venueDay,
+  ticketShows,
   type Show,
 } from "./events";
+import { TicketShowContext } from "./ticket-show";
 import { MyTickets, TicketEditor, readSeats, seatId, storeSeats } from "./tickets";
 import { Sheet } from "./sheet";
 import { Artwork } from "./artwork";
@@ -211,7 +213,8 @@ export default function MasterTicket() {
   }, [confirmation]);
   const [tab, setTab] = useState(0),
     [stage, setStage] = useState(0);
-  const { profile, recent, saved, likes, options, city, inbox, change, unavailable } = usePreferences();
+  const { ticketShowId, profile, recent, saved, likes, options, city, inbox, change, unavailable } = usePreferences();
+  const ticketShow = ticketShows.find(show => show.id === ticketShowId) ?? catalog[0];
   const [today, setToday] = useState<string>();
   useEffect(() => {
     // All four supported markets use Pacific time, including Las Vegas.
@@ -452,6 +455,7 @@ export default function MasterTicket() {
         a.localDate.localeCompare(b.localDate),
     );
   return (
+    <TicketShowContext.Provider value={ticketShow}>
     <main className="phone">
       <div className="statusBarSurface" aria-hidden="true" />
       <div {...panel(0)}>
@@ -732,6 +736,7 @@ export default function MasterTicket() {
       )}
       {mapOpen && (
         <SeatMap
+          show={active ?? ticketShow}
           initialSection={mapOpen.section}
           initialRow={mapOpen.row}
           suggestedFrom={mapOpen.from}
@@ -852,12 +857,15 @@ export default function MasterTicket() {
             )}
             {sheet === "Edit Details" && (
               <TicketEditor
-                switchSeats={switchSeats}
+                switchSeats={(next, undo, showId) => {
+                  change({ ticketShowId: showId });
+                  switchSeats(next, undo);
+                }}
                 previous={previousSeats}
                 seats={seats}
                 profile={profile}
-                save={(next, name, stored) => {
-                  change({ profile: name });
+                save={(next, name, stored, showId) => {
+                  change({ profile: name, ticketShowId: showId });
                   setPreviousSeats(null);
                   setSeatNotice("");
                   setSeats(next);
@@ -893,5 +901,6 @@ export default function MasterTicket() {
         </Sheet>
       )}
     </main>
+    </TicketShowContext.Provider>
   );
 }

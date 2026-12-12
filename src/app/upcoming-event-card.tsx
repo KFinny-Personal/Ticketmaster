@@ -1,20 +1,16 @@
 import { CalendarPlus } from "lucide-react";
-import { catalog } from "./events";
+import { useTicketShow } from "./ticket-show";
+import { ticketDay, type Show } from "./events";
 import { ticketArt } from "./ticket-card";
 import "./upcoming-event-card.css";
 
-const show = catalog[0];
-const location = `${show.venue} - ${show.city}, ${show.state}`;
-const day = new Date(show.localDate + "T12:00:00Z").toLocaleDateString("en-US", {
-  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
-});
 
 function calendarText(value: string) {
   return value.replaceAll("\\", "\\\\").replace(/\r?\n/g, "\\n")
     .replaceAll(",", "\\,").replaceAll(";", "\\;");
 }
 
-function downloadCalendarEvent() {
+function downloadCalendarEvent(show: Show, location: string) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const localStart = show.localDate.replaceAll("-", "") + "T" +
     (show.localTime || "20:00:00").replaceAll(":", "");
@@ -38,20 +34,22 @@ function downloadCalendarEvent() {
 export function UpcomingEventCard({ openDetails }: {
   openDetails: (button: HTMLButtonElement) => void;
 }) {
+  const show = useTicketShow();
+  const location = `${show.venue} - ${show.city}, ${show.state}`;
   return (
     <section className="upcomingEvents scroll" aria-labelledby="upcomingEventHeading">
       <div className="upcomingEventBackdrop">
         <div className="upcomingEventBlur" style={ticketArt} aria-hidden="true" />
         <header className="upcomingEventHeading">
           <h2 id="upcomingEventHeading">Enjoy Your Event</h2>
-          <button type="button" onClick={downloadCalendarEvent} aria-label="Add event to calendar">
+          <button type="button" onClick={() => downloadCalendarEvent(show, location)} aria-label="Add event to calendar">
             <CalendarPlus size={23} aria-hidden="true" />
           </button>
         </header>
         <article className="upcomingEventPoster">
           <div className="upcomingEventArt" style={ticketArt} aria-hidden="true" />
           <div className="upcomingEventBody">
-            <p className="upcomingEventDate">{show.weekday.slice(0, 3)} • {day} • {show.time}</p>
+            <p className="upcomingEventDate">{show.weekday.slice(0, 3)} • {ticketDay(show)} • {show.time}</p>
             <h3>{show.title}</h3>
             <p className="upcomingEventLocation">{location}</p>
           </div>

@@ -720,3 +720,14 @@
 @media (max-height: 680px) {
   .regularViewer .passControls { min-height: 44px; }
 }
+
+.showDateField { display: grid; gap: 8px; margin: 16px 0; font-weight: 700; }
+.showDateField select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #242424;
+  color: white;
+  font: inherit;
+}

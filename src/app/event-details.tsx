@@ -4,18 +4,14 @@ import {
   Pencil, ScanBarcode, Tickets, Undo2,
 } from "lucide-react";
 import { artistAccess } from "./artist-pass";
-import { catalog } from "./events";
+import { useTicketShow } from "./ticket-show";
+import { ticketDay } from "./events";
 import { TicketActions } from "./ticket-actions";
 import { GeneralAdmissionFields, isStandardAdult, ticketArt } from "./ticket-card";
 import type { Seat } from "./tickets";
 import "./event-details.css";
 
-const show = catalog[0];
-const day = new Date(show.localDate + "T12:00:00Z").toLocaleDateString("en-US", {
-  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
-});
-const address = [show.venueAddress, show.city, show.state].filter(Boolean).join(", ");
-const mapUrl = "https://maps.apple.com/?q=" + encodeURIComponent(show.venue + ", " + address);
+
 
 type DetailsProps = {
   seats: Seat[];
@@ -32,6 +28,9 @@ type DetailsProps = {
 export function EventDetails({
   seats, viewing, edit, openMap, openPreview, priceFor, undo, onBack, onHelp,
 }: DetailsProps) {
+  const show = useTicketShow();
+  const address = [show.venueAddress, show.city, show.state].filter(Boolean).join(", ");
+  const mapUrl = "https://maps.apple.com/?q=" + encodeURIComponent(show.venue + ", " + address);
   const [extras, setExtras] = useState(false);
   const [options, setOptions] = useState(false);
   const summary = useRef<HTMLElement>(null);
@@ -77,7 +76,7 @@ export function EventDetails({
         <div className="detailPhoto picture" style={ticketArt} />
         <div className="detailContent">
           <section ref={summary} className="detailSummary">
-            <p className="detailDate">{show.weekday.slice(0, 3)} • {day} • {show.time}</p>
+            <p className="detailDate">{show.weekday.slice(0, 3)} • {ticketDay(show)} • {show.time}</p>
             <h1>{show.title}</h1>
             <div className="detailLocation">
               <span>{show.venue} - {show.city}, {show.state}</span>

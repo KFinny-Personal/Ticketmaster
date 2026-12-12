@@ -3,12 +3,11 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUp, ArrowUpCircle, ArrowUpRight, Check, CircleDollarSign, RefreshCw, Send, WalletCards, X,
 } from "lucide-react";
-import { catalog } from "./events";
+import { useTicketShow } from "./ticket-show";
 import { ticketArt } from "./ticket-card";
 import type { Seat } from "./tickets";
 import "./ticket-actions.css";
 
-const show = catalog[0];
 const actions = { Upgrade: ArrowUpCircle, Sell: CircleDollarSign, Transfer: Send };
 const detailActions = { Upgrade: ArrowUp, Transfer: ArrowUpRight, Sell: RefreshCw };
 type Action = keyof typeof actions;
@@ -57,6 +56,7 @@ export function WalletPreview({
   toggle: () => void;
   onClose: () => void;
 }) {
+  const show = useTicketShow();
   return (
     <PreviewSheet title="Apple Wallet preview" closeLabel="Close wallet preview" onClose={onClose}>
       <div className={seat.admission === "artist" ? "walletSample artistWallet" : "walletSample"}>
@@ -123,6 +123,7 @@ function ManagePreview({ action, seats, onClose }: {
   seats: Seat[];
   onClose: () => void;
 }) {
+  const show = useTicketShow();
   const [selected, setSelected] = useState<number[]>([]);
   const [option, setOption] = useState(action === "Transfer" ? "Guest 1" : "Club level");
   const [price, setPrice] = useState("125");
