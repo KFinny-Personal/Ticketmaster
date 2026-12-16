@@ -34,6 +34,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm run build",
+    "event:set": "node scripts/set-event.mjs",
     "events:key": "node scripts/set-ticketmaster-key.mjs",
     "events:refresh": "node scripts/refresh-events.mjs"
   },

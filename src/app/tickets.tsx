@@ -16,7 +16,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useTicketShow } from "./ticket-show";
-import { ticketDay, ticketShows, type Show } from "./events";
+import { featuredEvent, ticketDay, ticketShows, type Show } from "./events";
 import { useEventPrice } from "./pricing";
 import { dec11OpenRuns, dec11Selection } from "./section107b";
 import "./tickets.css";
@@ -367,6 +367,7 @@ export function TicketEditor({
 }
 
 export function MyTickets({
+  openEvent,
   notice,
   undo,
   help,
@@ -374,6 +375,7 @@ export function MyTickets({
   openMap,
   seats,
 }: {
+  openEvent: (index: number) => void;
   notice: string;
   undo?: () => void;
   help: () => void;
@@ -390,7 +392,7 @@ export function MyTickets({
   const orderRoute = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const viewing = preview !== null;
-  const artistOnly = seats.every(seat => seat.admission === "artist");
+  const artistOnly = !featuredEvent && seats.every(seat => seat.admission === "artist");
   const standaloneOrder = orderOpen && !artistOnly;
 
   function openOrder(button: HTMLButtonElement) {
@@ -425,6 +427,7 @@ export function MyTickets({
   useEffect(() => {
     function restore() {
       const state = window.history.state;
+      if (featuredEvent) return;
       setOrderOpen(Boolean(state?.orderDetails));
       const position = state?.ticketPreview;
       if (Number.isInteger(position) && position >= 1 && position <= seats.length) {
@@ -509,7 +512,7 @@ export function MyTickets({
               </article>
             ))}
           </div>
-        ) : artistOnly ? details : <UpcomingEventCard openDetails={openOrder} />}
+        ) : artistOnly ? details : <UpcomingEventCard openDetails={featuredEvent ? () => openEvent(show.index) : openOrder} />}
         {notice && !past && (
           <div className="seatResult" inert={viewing} aria-hidden={viewing}>
             <span role="status">

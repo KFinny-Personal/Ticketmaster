@@ -34,7 +34,7 @@ python3 -m pip install playwright Pillow
 python3 -m playwright install webkit chromium
 ```
 
-Run the core checks below. The explicit URL overrides the different development ports in the [test scripts](tests/). Keep the trailing slash and omit query strings because `pages.py` compares the manifest scope with the exact URL.
+For the original John Summit demo, run the core checks below. For a link selected with `npm run event:set`, run `ENGINE=webkit URL=http://127.0.0.1:43842/Ticketmaster/ python3 -B tests/featured_event.py` and repeat with `ENGINE=chromium` instead of running Summit-specific tests. Check the exact venue, date and official URL. For a published selection use the same test with the public URL. The explicit URL overrides the different development ports in the [test scripts](tests/). Keep the trailing slash and omit query strings because `pages.py` compares the manifest scope with the exact URL.
 
 ```sh
 check_masterticket() (

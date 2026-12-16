@@ -1,14 +1,12 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import snapshot from "./discovery.json";
-import { refreshed, type Show } from "./events";
+import { updatedAt, updateDate, type Show } from "./events";
 
 type Quote = { id: string; date: string; ranges: string[] };
 type Feed = { updated: number; records: Quote[] };
 const Prices = createContext<Feed | null>(null);
 const feedUrl = "https://raw.githubusercontent.com/KFinny-Personal/Ticketmaster/event-data/prices.json";
-const catalogTime = Date.parse(snapshot.updated);
 // A daily feed can miss one refresh. Never let it override a newer catalog.
 const maxAge = 48 * 60 * 60 * 1000;
 
@@ -42,7 +40,7 @@ function parseFeed(data: unknown): Feed | null {
   // such as February 30, which Date.parse can silently move into March.
   const updated = Date.parse(data.updated);
   const now = Date.now();
-  if (!Number.isFinite(updated) || updated < catalogTime || updated > now || now - updated >= maxAge ||
+  if (!Number.isFinite(updated) || updated > now || now - updated >= maxAge ||
       new Date(updated).toISOString() !== data.updated.replace(/(:\d\d)Z$/, "$1.000Z")) return null;
 
   const records: Quote[] = [];
@@ -82,10 +80,12 @@ export function PriceProvider({ children }: { children: ReactNode }) {
 // An event-wide price cannot be used for a particular seat or a group total.
 export function useEventPrice(show: Show) {
   const feed = useContext(Prices);
-  const match = feed?.records.find(item => item.id === show.id && item.date === show.localDate);
+  const match = feed && feed.updated >= Date.parse(updatedAt(show))
+    ? feed.records.find(item => item.id === show.id && item.date === show.localDate)
+    : undefined;
   const checked = feed && match ? new Date(feed.updated).toLocaleString("en-US", {
     month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
     timeZone: "America/Los_Angeles", timeZoneName: "short"
-  }) : refreshed;
+  }) : updateDate(show);
   return { checked, ranges: match?.ranges ?? formatRanges(show.priceRanges) };
 }

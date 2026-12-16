@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { catalog, cities, ticketShows } from "./events";
+import { catalog, cities, featuredEvent, ticketShows } from "./events";
 
 const key = "masterticket.preferences.v1";
 const initial = {
@@ -9,7 +9,7 @@ const initial = {
   inbox: 2,
   options: [0, 1],
   saved: [] as number[],
-  recent: [0],
+  recent: [featuredEvent?.index ?? 0],
   likes: [] as number[],
 };
 type Preferences = typeof initial;

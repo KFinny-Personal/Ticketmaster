@@ -39,6 +39,7 @@
   background-position: center;
   background-size: cover;
 }
+.upcomingEventArt .picture { height: 100%; }
 .upcomingEventBody {
   position: relative;
   padding: 24px 16px 44px;
@@ -57,6 +58,7 @@
 }
 .upcomingEventBody h3 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(30px, 10.3cqw, 48px);
   line-height: 1.13;
   letter-spacing: -.02em;

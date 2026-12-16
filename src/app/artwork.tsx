@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Show } from "./events";
+import { featuredEvent, type Show } from "./events";
 
 const summit = (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/photos/summit.webp";
 
@@ -11,7 +11,7 @@ export function Artwork({ show, children, label }: {
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const [image, setImage] = useState("");
-  const local = show.name === "John Summit" ? summit : "";
+  const local = show !== featuredEvent && show.name === "John Summit" ? summit : "";
   useEffect(() => {
     if (local || !show.image) return;
     const img = new Image();

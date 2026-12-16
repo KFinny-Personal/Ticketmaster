@@ -1,3 +1,4 @@
+import selection from "./featured-event.json";
 import snapshot from "./discovery.json";
 
 const pin = snapshot.events.find((event) => event.id === snapshot.pinned) ?? {
@@ -37,11 +38,20 @@ const pin = snapshot.events.find((event) => event.id === snapshot.pinned) ?? {
   }[],
   lineup: [] as string[],
 };
+// Keep the original catalog order and IDs for saved preferences.
+const selected = selection.event as (typeof snapshot.events)[number] | null;
+const events = snapshot.events.filter(event => event.id !== pin.id);
+if (selected && selected.id !== pin.id) {
+  const index = events.findIndex(event => event.id === selected.id);
+  if (index === -1) events.push(selected);
+  else events[index] = selected;
+}
 export const catalog = [
-  pin,
-  ...snapshot.events.filter((e) => e.id !== pin.id),
+  selected?.id === pin.id ? selected : pin,
+  ...events,
 ].map((show, index) => ({ ...show, index }));
 export type Show = (typeof catalog)[number];
+export const featuredEvent = catalog.find(show => show.id === selected?.id);
 export const ticketShows = catalog.filter(show =>
   show.name === pin.name && show.venue === pin.venue &&
   ["2026-12-11", "2026-12-12"].includes(show.localDate)
@@ -63,15 +73,15 @@ function indices(ids: string[]) {
 }
 export const cities = snapshot.markets.map((m) => m.name);
 export const trending = indices(snapshot.national);
-export const refreshed = new Date(snapshot.updated).toLocaleDateString(
-  "en-US",
-  {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "America/Los_Angeles",
-  },
-);
+export function updatedAt(show?: Show) {
+  return show && show === featuredEvent ? selection.updated : snapshot.updated;
+}
+export function updateDate(show?: Show) {
+  return new Date(updatedAt(show)).toLocaleDateString("en-US", {
+    year: "numeric", month: "short", day: "numeric", timeZone: "America/Los_Angeles",
+  });
+}
+export const refreshed = updateDate();
 // Discovery stores local calendar dates. Avoid UTC midnight changing a venue's day.
 export function venueDay(timezone: string) {
   return new Intl.DateTimeFormat("sv-SE", {
@@ -82,10 +92,12 @@ export function lineup(city: string, today?: string) {
   const m =
     snapshot.markets.find((m) => m.name === city) ?? snapshot.markets[0];
   const popular = indices(m.popular);
-  // Keep the Friday seat snapshot pinned in the LA discovery rail.
-  // Keep Saturday searchable without showing two Summit cards in this rail.
-  const featured = popular.slice(0, 6);
-  if (m.name === "Los Angeles, California, US") {
+  // A selected link leads every rail. The default LA rail pins the Friday snapshot.
+  const ranked = featuredEvent
+    ? [featuredEvent.index, ...popular.filter(i => i !== featuredEvent.index)]
+    : popular;
+  const featured = ranked.slice(0, 6);
+  if (!featuredEvent && m.name === "Los Angeles, California, US") {
     const summit = featured.findIndex((i) => catalog[i].name === pin.name);
     if (summit > 0) featured[summit] = featured[0];
     if (summit < 0) featured.unshift(0);
@@ -99,7 +111,7 @@ export function lineup(city: string, today?: string) {
   return {
     featured,
     lastMinute,
-    more: popular.slice(6),
+    more: ranked.slice(6),
     local: new Set([...popular, ...soon]),
   };
 }

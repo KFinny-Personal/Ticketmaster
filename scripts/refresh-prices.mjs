@@ -3,6 +3,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
 
 const { events } = JSON.parse(readFileSync(new URL("../src/app/discovery.json", import.meta.url)));
+const { event } = JSON.parse(readFileSync(new URL("../src/app/featured-event.json", import.meta.url)));
+if (event) {
+  const index = events.findIndex(item => item.id === event.id);
+  if (index < 0) events.push(event);
+  else events[index] = event;
+}
 const key = process.env.TICKETMASTER_API_KEY;
 const output = process.argv[2];
 const matched = new Map();

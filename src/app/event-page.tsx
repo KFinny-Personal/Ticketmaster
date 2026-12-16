@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Sheet } from "./sheet";
 import { Artwork } from "./artwork";
-import { refreshed, type Show } from "./events";
+import { featuredEvent, updateDate, type Show } from "./events";
 import { VenueMap, groups, mapped, type OpenMap } from "./venue-map";
 import { dec11SelectedCount, snapshotDate } from "./section107b";
 import "./event.css";
@@ -35,6 +35,11 @@ const filters = [
   "107B",
   ...mapped.filter((section) => section !== "107B"),
 ];
+function saleTime(value: string, timezone: string) {
+  return new Date(value).toLocaleString("en-US", {
+    timeZone: timezone, dateStyle: "medium", timeStyle: "short",
+  });
+}
 function EventFacts({ show }: { show: Show }) {
   const statuses: Record<string, string> = {
     onsale: "On sale",
@@ -59,12 +64,15 @@ function EventFacts({ show }: { show: Show }) {
             .join(", ")}
         </p>
         {show.lineup.length > 1 && <p>{show.lineup.join(" · ")}</p>}
+        {show === featuredEvent && show.timezone && show.saleStart && show.saleEnd && (
+          <p>Public sale · {saleTime(show.saleStart, show.timezone)} to {saleTime(show.saleEnd, show.timezone)} (venue time)</p>
+        )}
         {show.ticketLimit && <p>{show.ticketLimit}</p>}
         <p>Price check · {pricing.checked}</p>
         {!pricing.ranges.length && <p>Ticketmaster Discovery returned no price range for this date.</p>}
         {show.eventNotice && <p>{show.eventNotice}</p>}
         <p>
-          Updated {refreshed} · Check the official listing for current
+          Updated {updateDate(show)} · Check the official listing for current
           availability and prices.
         </p>
         {show.seatMapUrl && (
@@ -122,6 +130,7 @@ export function EventPage({
   info,
 }: EventProps) {
   const pricing = useEventPrice(show);
+  const hasSeatSnapshot = !featuredEvent && show.index === 0;
   const [phase, setPhase] = useState(0),
     [leaving, setLeaving] = useState(false),
     [notice, setNotice] = useState(true);
@@ -132,13 +141,13 @@ export function EventPage({
   const touch = useRef({ x: 0, y: 0 }),
     list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (show.index !== 0) return;
+    if (!hasSeatSnapshot) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timers = (quick ? [240, 520, 900] : [4200, 6600, 8600]).map((ms, i) =>
       setTimeout(() => setPhase((p) => Math.max(p, i + 1)), reduce ? 0 : ms),
     );
     return () => timers.forEach(clearTimeout);
-  }, [quick, show.index]);
+  }, [quick, hasSeatSnapshot]);
   const backButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     // Native autofocus scrolls the entire phone while this surface slides in.
@@ -212,7 +221,7 @@ export function EventPage({
           <EllipsisVertical size={20} />
         </button>
       </header>
-      {show.index !== 0 ? (
+      {!hasSeatSnapshot ? (
         <div className="realEvent scroll">
           <Artwork show={show} label={show.name} />
           <section>
@@ -231,7 +240,7 @@ export function EventPage({
               <MapPin />
               <span>
                 <b>{show.venue}</b>
-                {show.city}, {show.state}
+                {[show.city, show.state].filter(Boolean).join(", ")}
               </span>
             </div>
             {pricing.ranges.map(label => <p className="eventRange" key={label}>{label}</p>)}
@@ -239,7 +248,7 @@ export function EventPage({
               Check prices on Ticketmaster <ExternalLink size={18} />
             </a>
             <EventFacts show={show} />
-            <p>Ticketmaster Discovery · Updated {refreshed}</p>
+            <p>Ticketmaster Discovery · Updated {updateDate(show)}</p>
           </section>
         </div>
       ) : phase === 0 ? (
@@ -257,7 +266,7 @@ export function EventPage({
             />
           )}
           <div className="tools">
-            {show.index === 0 && (
+            {hasSeatSnapshot && (
               <button
                 className="openSection"
                 onClick={() =>

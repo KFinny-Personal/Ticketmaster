@@ -32,6 +32,7 @@ import {
   cities,
   venueDay,
   defaultTicketShow,
+  featuredEvent,
   ticketShows,
   type Show,
 } from "./events";
@@ -105,8 +106,9 @@ const info: Record<string, string> = {
   Security: "This public preview does not require a sign-in.",
   "Saved Payment Methods":
     "You have no saved payment methods. Payments are disabled in this demo.",
-  "Need Help?":
-    "Open John Summit in My Tickets, then tap View Tickets. Swipe to compare samples. Use the order menu to edit seats or switch rows. This site cannot reserve seats or issue tickets.",
+  "Need Help?": featuredEvent
+    ? "Open My Tickets to see the event preview, add it to your calendar or visit the official listing."
+    : "Open John Summit in My Tickets, then tap View Tickets. Swipe to compare samples. Use the order menu to edit seats or switch rows. This site cannot reserve seats or issue tickets.",
   Privacy:
     "MasterTicket stores your demo seats in this browser. This demo does not collect your location, send notifications, or connect to a ticketing account.",
   Legal:
@@ -215,7 +217,7 @@ export default function MasterTicket() {
   const [tab, setTab] = useState(0),
     [stage, setStage] = useState(0);
   const { ticketShowOverride, profile, recent, saved, likes, options, city, inbox, change, unavailable } = usePreferences();
-  const ticketShow = ticketShows.find(show => show.id === ticketShowOverride) ?? defaultTicketShow;
+  const ticketShow = featuredEvent ?? ticketShows.find(show => show.id === ticketShowOverride) ?? defaultTicketShow;
   const [today, setToday] = useState<string>();
   useEffect(() => {
     // All four supported markets use Pacific time, including Las Vegas.
@@ -648,6 +650,7 @@ export default function MasterTicket() {
       <div {...panel(2)}>
         {tab === 2 && (
           <MyTickets
+            openEvent={open}
             notice={seatNotice}
             undo={
               previousSeats ? () => switchSeats(previousSeats, true) : undefined
@@ -803,9 +806,9 @@ export default function MasterTicket() {
             {sheet === "My Inbox" && (
               <>
                 <p>
-                  John Summit · Event reminder
+                  {ticketShow.name} · Event reminder
                   <br />
-                  Friday, December 11 at 8:00 PM
+                  {ticketShow.date} · {ticketShow.time}
                 </p>
                 <p>
                   New events near you
@@ -856,7 +859,23 @@ export default function MasterTicket() {
                 </button>
               </>
             )}
-            {sheet === "Edit Details" && (
+            {sheet === "Edit Details" && featuredEvent && (
+              <form className="ticketEditor" onSubmit={event => {
+                event.preventDefault();
+                const name = String(new FormData(event.currentTarget).get("profile") ?? "").trim();
+                if (!name) return;
+                change({ profile: name });
+                setSheet("");
+              }}>
+                <p>{featuredEvent.title} · {featuredEvent.date} · {featuredEvent.time}</p>
+                <label className="nameField">
+                  Display name
+                  <input type="text" name="profile" required maxLength={48} defaultValue={profile} />
+                </label>
+                <button className="primary" type="submit">Save changes</button>
+              </form>
+            )}
+            {sheet === "Edit Details" && !featuredEvent && (
               <TicketEditor
                 switchSeats={(next, undo, showId) => {
                   change({ ticketShowOverride: showId });

@@ -6,6 +6,10 @@
 2. Compare the source revision with the most recent successful **deploy** job in [Pages runs](https://github.com/KFinny-Personal/Ticketmaster/actions/workflows/deploy-pages.yml). Open the [public preview](https://kfinny-personal.github.io/Ticketmaster/) to check behavior.
 3. Read [AGENTS.md](AGENTS.md) and [CONSTRAINTS.md](CONSTRAINTS.md). Use the [architecture map](ARCHITECTURE.md) to locate the feature and [decision notes](DECISIONS.md) to check its assumptions.
 
+## Event link workflow
+
+When given one US Ticketmaster link, follow [Switch events with one link](README.md#switch-events-with-one-link). Confirm the listing and run [the import checks](tests/featured_event.py) on the resulting build. The selection is stored in [featured-event.json](src/app/featured-event.json). A null event selects the original demo. Never copy credentials into this file.
+
 ## Last reviewed application behavior
 
 The baseline is [4026aed](https://github.com/KFinny-Personal/Ticketmaster/commit/4026aed), deployed [December 12, 2026](https://github.com/KFinny-Personal/Ticketmaster/actions/runs/49023593508).

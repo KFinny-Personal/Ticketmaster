@@ -8,6 +8,20 @@ My Tickets defaults to Saturday, December 12 at 8:00 PM. Use **Account → Edit 
 
 In **Account → Edit Details**, choose **5 FLGA10 General Admission tickets** to preview five unassigned tickets with the Artist Presale badge. The preset returns you to Upcoming and stays on this device after a reload. Undo restores the previous selection. The assigned-seat preset starts with Section 107B, Row 6, seats 9–14. The backup buttons switch the order to a block of six adjacent seats from the Dec 11 map snapshot.
 
+## Switch events with one link
+
+Send the full public US Ticketmaster event link to the project maintainer or run the following from the repository root. Use the specific show page with the artist, date and `/event/ID` in the URL. The example selects a Chicago concert.
+
+```sh
+npm run event:set -- 'https://www.ticketmaster.com/calvin-harris-north-america-tour-chicago-illinois-04-30-2027/event/04006548C0DCD93B'
+```
+
+For a new listing, configure Discovery once with `npm run events:key`. Without a key, exact matches in the bundled catalog still work. The importer checks the official URL token and prints the title, local date, time, venue and city. If lookup fails, the previous selection stays in place.
+
+Review [the selected event](src/app/featured-event.json) and run `npm run dev`. **For You** leads with the event in every market. **My Tickets → Upcoming** shows an event preview with a calendar download and a link to event details. Discovery may omit artwork, pricing or an official seating chart. Existing seat assignments and passes belong to the original demo and stay stored separately.
+
+Run `npm run event:set -- --reset` to restore the John Summit demo. A selection changes the local build. Publishing it to Pages requires a release from `main`.
+
 ## Local preview
 
 Use Node 24 and npm. Run the following commands and open [localhost:3000](http://localhost:3000).
