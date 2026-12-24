@@ -885,13 +885,14 @@ export default function MasterTicket() {
               <TicketEditor key={editKings ? "kings" : "summit"}
                 kings={editKings ? {
                   current: group, groups,
-                  save: (choice, updated, name, stored) => {
+                  save: (choice, updated, name, stored, switching) => {
                     setGroup(choice);
                     setGroups(updated);
                     setPast(false);
                     change({ profile: name });
-                    setSheet("");
-                    setConfirmation(stored ? "Changes saved" : "Changes last until reload");
+                    if (switching && tab === 3) navigate(2);
+                    else setSheet("");
+                    setConfirmation(!stored ? "Changes last until reload" : switching ? "" : "Changes saved");
                   },
                 } : undefined}
                 switchSeats={(next, undo, showId) => {

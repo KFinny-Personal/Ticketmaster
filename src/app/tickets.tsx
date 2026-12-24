@@ -121,15 +121,16 @@ export function readKingsSeats(group: KingsGroup): Seat[] {
   return kingsGroups[group];
 }
 
-function KingsChoices({ groups, current, select }: {
+function KingsChoices({ groups, current, disabled, select }: {
   groups: typeof kingsGroups;
   current: KingsGroup;
+  disabled: boolean;
   select: (choice: KingsGroup) => void;
 }) {
   return (["main", "backup"] as const).map(choice => {
     const sections = [...new Set(groups[choice].map(s => s.Section))];
     return <button className="floorPresalePreset" key={choice} type="button"
-      aria-pressed={current === choice} onClick={() => select(choice)}>
+      disabled={disabled} aria-pressed={current === choice} onClick={() => select(choice)}>
       <span><strong>{choice === "main" ? "Main" : "Backup"}</strong>
         <small>{sections.length > 1 ? "Sections" : "Section"} {sections.join(" + ")}</small>
       </span>
@@ -202,7 +203,7 @@ type EditorProps = {
   kings?: {
     groups: typeof kingsGroups;
     current: KingsGroup;
-    save: (choice: KingsGroup, groups: typeof kingsGroups, name: string, stored: boolean) => void;
+    save: (choice: KingsGroup, groups: typeof kingsGroups, name: string, stored: boolean, switching: boolean) => void;
   };
   previous: Seat[] | null;
   switchSeats: (seats: Seat[], undo: boolean, showId: string) => void;
@@ -220,14 +221,10 @@ export function TicketEditor({
 }: EditorProps) {
   const savedShow = useTicketShow();
   const [showId, setShowId] = useState(savedShow.id);
-  const [choice, setChoice] = useState<KingsGroup>(kings?.current ?? "main");
+  const choice = kings?.current ?? "main";
   const show = kings ? kingsShow : ticketShows.find(item => item.id === showId) ?? savedShow;
   const switchSeats = (group: Seat[], undo = false) => applyPreset(group, undo, show.id);
-  const [drafts, setDrafts] = useState(kings?.groups ?? { main: seats, backup: seats });
-  const draft = drafts[choice];
-  function setDraft(update: (current: Seat[]) => Seat[]) {
-    setDrafts(old => ({ ...old, [choice]: update(old[choice]) }));
-  }
+  const [draft, setDraft] = useState(kings?.groups[choice] ?? seats);
   const [name, setName] = useState(profile);
   const next = draft.map(normalizeSeat);
   const ids = next.map(seatId);
@@ -239,26 +236,24 @@ export function TicketEditor({
   const ready = !!name.trim() && conflicts.length === 0 &&
     next.every(validTicket);
   const allUnassigned = draft.every((seat) => seat.admission);
+  function applyKings(target: KingsGroup, switching: boolean) {
+    if (!kings || !ready) return;
+    // The visible fields belong to the outgoing group, even on a preset tap.
+    const updated = { ...kings.groups, [choice]: next };
+    let stored = true;
+    try { localStorage.setItem(kingsKey, JSON.stringify(updated)); }
+    catch { stored = false; }
+    kings.save(target, updated, name.trim(), stored, switching);
+  }
+
   return (
     <form
       className="ticketEditor"
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready) return;
-        if (kings) {
-          const updated = { main: drafts.main.map(normalizeSeat), backup: drafts.backup.map(normalizeSeat) };
-          for (const key of ["main", "backup"] as const) {
-            const entries = updated[key];
-            if (!entries.every(validTicket) || new Set(entries.map(seatId)).size !== 4) {
-              setChoice(key);
-              return;
-            }
-          }
-          let stored = true;
-          try { localStorage.setItem(kingsKey, JSON.stringify(updated)); }
-          catch { stored = false; }
-          kings.save(choice, updated, name.trim(), stored);
-        } else save(next, name.trim(), storeSeats(next), show.id);
+        if (kings) applyKings(choice, false);
+        else save(next, name.trim(), storeSeats(next), show.id);
       }}
     >
       <div className="editShow">
@@ -286,7 +281,12 @@ export function TicketEditor({
         <div className="quickTitle">
           <h2>Switch tickets</h2>
         </div>
-        {kings ? <KingsChoices groups={drafts} current={choice} select={setChoice} /> : <>
+        {kings ? <KingsChoices
+          groups={{ ...kings.groups, [choice]: draft }}
+          current={choice}
+          disabled={!ready}
+          select={target => applyKings(target, true)}
+        /> : <>
         <button
           className="floorPresalePreset"
           type="button"
