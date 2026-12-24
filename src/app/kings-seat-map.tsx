@@ -9,11 +9,14 @@ const sections = [
 ];
 
 export function KingsSeatMap({ seats }: { seats: Seat[] }) {
-  const groups = sections.map(section => ({
-    ...section, tickets: seats.filter(seat => seat.Section === section.id),
-  })).filter(group => group.tickets.length);
+  const groups = sections.flatMap(section => {
+    const tickets = seats.filter(seat => seat.Section === section.id);
+    return [...new Set(tickets.map(seat => seat.Row))].map(row => ({
+      ...section, key: section.id + ":" + row, tickets: tickets.filter(seat => seat.Row === row),
+    }));
+  });
   const [selected, select] = useState("");
-  const active = groups.find(group => group.id === selected) ?? groups[0];
+  const active = groups.find(group => group.key === selected) ?? groups[0];
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <strong>Golden 1 Center · Sacramento, CA</strong>
@@ -27,12 +30,14 @@ export function KingsSeatMap({ seats }: { seats: Seat[] }) {
         </g>}
       </svg>
       <span style={{ fontSize: 13, color: "#ccc", lineHeight: 1.4 }}>
-        Select a group to highlight its section. Exact rows and seats aren’t shown on the map.
+        {groups.reduce((n, group) => n + group.tickets.length, 0) === seats.length
+          ? "Select a group to highlight its section. Exact rows and seats aren’t shown on the map."
+          : "Highlights are available for sections 1, 2 and 121 only."}
       </span>
       {groups.map(group => {
         const chosen = active === group;
         return (
-          <button key={group.id} type="button" aria-pressed={chosen} onClick={() => select(group.id)}
+          <button key={group.key} type="button" aria-pressed={chosen} onClick={() => select(group.key)}
             style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
               padding: "12px 14px", borderRadius: 10, color: "white", textAlign: "left",
               background: chosen ? "#392c49" : "#272727", border: "1px solid " + (chosen ? "#ffda55" : "#444") }}>

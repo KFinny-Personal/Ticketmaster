@@ -31,8 +31,7 @@ function downloadCalendarEvent(show: Show, location: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function UpcomingEventCard({ openDetails, groupSwitch }: {
-  groupSwitch: React.ReactNode;
+export function UpcomingEventCard({ openDetails }: {
   openDetails: (button: HTMLButtonElement) => void;
 }) {
   const show = useTicketShow();
@@ -54,7 +53,6 @@ export function UpcomingEventCard({ openDetails, groupSwitch }: {
             <h3>{show.title}</h3>
             <p className="upcomingEventLocation">{location}</p>
           </div>
-          {groupSwitch}
           <button className="upcomingEventOpen" type="button"
             onClick={event => openDetails(event.currentTarget)}>
             View Tickets

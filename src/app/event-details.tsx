@@ -88,7 +88,6 @@ export function EventDetails({
                 <Tickets size={19} aria-hidden="true" />{ticketCount}
               </b>
             </div>
-            {groupSwitch}
             <button className="viewTickets" onClick={event => openPreview(0, event.currentTarget)}>
               <ScanBarcode size={21} aria-hidden="true" /> View Tickets
             </button>
@@ -122,15 +121,15 @@ export function EventDetails({
                     <h2>{kings ? "Ticket preview" : "Order #KF-48261"}</h2>
                     <p>{ticketCount}</p>
                   </div>
-                  {kings ? <button aria-label="Show sections" onClick={openMap}><MapPin size={22} /></button> :
                   <button aria-label="Order options" aria-expanded={options}
                     onClick={() => setOptions(!options)}>
                     <EllipsisVertical size={22} aria-hidden="true" />
-                  </button>}
+                  </button>
                 </div>
                 {options && (
                   <div className="orderOptions">
-                    <button onClick={edit} aria-haspopup="dialog">
+                    {groupSwitch && <div onClick={() => setOptions(false)}>{groupSwitch}</div>}
+                    <button onClick={() => { setOptions(false); edit(); }} aria-haspopup="dialog">
                       <Pencil size={18} aria-hidden="true" /> Edit seats or switch rows
                       <ChevronRight size={18} aria-hidden="true" />
                     </button>

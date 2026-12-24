@@ -107,3 +107,19 @@
   line-height: 19px;
   color: #131313;
 }
+
+/* Center the entire Kings card in the room left by the header and controls.
+   Keep the rail scrollable only when a short screen cannot fit the content. */
+.kingsViewer .ticketViewport { min-height: 414px; }
+.kingsViewer .ticketSlide { padding-block: 3px; }
+.kingsViewer .eventTicketCard.ticketCard { align-self: center; }
+.kingsViewer .ticketArtwork .picture { background-position: center; }
+
+.kingsViewer .eventTicketType { margin-top: 0; width: calc(100% + 24px); }
+@media (max-height: 700px) {
+  .kingsViewer .ticketArtwork .picture {
+    background-size: contain;
+    background-color: #28133f;
+    background-repeat: no-repeat;
+  }
+}

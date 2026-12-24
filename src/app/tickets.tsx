@@ -1,11 +1,11 @@
-import { kingsPrice } from "./kings";
+import { kingsPrice, kingsGroups, kingsShow } from "./kings";
 import { showLayer } from "./dialog-history";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WalletPreview } from "./ticket-actions";
 import { EventDetails } from "./event-details";
 import { UpcomingEventCard } from "./upcoming-event-card";
 import { TicketCarousel } from "./ticket-carousel";
-import { TicketCard, isStandardAdult, ticketArt } from "./ticket-card";
+import { TicketCard, isStandardAdult, ticketArt, ticketArtFor } from "./ticket-card";
 import {
   ArrowLeft,
   Info,
@@ -108,6 +108,36 @@ export function seatId(s: Seat) {
   if (s.admission === "ga") return s.gaId;
   return [s.Section, s.Row, s.Seat].join(":");
 }
+export type KingsGroup = keyof typeof kingsGroups;
+const kingsKey = "masterticket.kings.v1";
+export function readKingsSeats(group: KingsGroup): Seat[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(kingsKey) || "null")?.[group];
+    if (Array.isArray(saved) && saved.length === 4 && saved.every(s => validTicket(s) && !s.admission)) {
+      const seats = saved.map(normalizeSeat);
+      if (new Set(seats.map(seatId)).size === 4) return seats;
+    }
+  } catch { /* Use the default group if storage is unavailable. */ }
+  return kingsGroups[group];
+}
+
+export function KingsChoices({ groups, current, select }: {
+  groups: typeof kingsGroups;
+  current: KingsGroup;
+  select: (choice: KingsGroup) => void;
+}) {
+  return (["main", "backup"] as const).map(choice => {
+    const sections = [...new Set(groups[choice].map(s => s.Section))];
+    return <button className="floorPresalePreset" key={choice} type="button"
+      aria-pressed={current === choice} onClick={() => select(choice)}>
+      <span><strong>{choice === "main" ? "Main" : "Backup"}</strong>
+        <small>{sections.length > 1 ? "Sections" : "Section"} {sections.join(" + ")}</small>
+      </span>
+      {current === choice ? <Check size={18} /> : <ChevronRight size={18} />}
+    </button>;
+  });
+}
+
 export function readSeats(): Seat[] {
   if (typeof window === "undefined") return defaults;
   try {
@@ -169,6 +199,11 @@ export function sameGroup(a: Seat[], b: Seat[]) {
 }
 
 type EditorProps = {
+  kings?: {
+    groups: typeof kingsGroups;
+    current: KingsGroup;
+    save: (choice: KingsGroup, groups: typeof kingsGroups, name: string, stored: boolean) => void;
+  };
   previous: Seat[] | null;
   switchSeats: (seats: Seat[], undo: boolean, showId: string) => void;
   seats: Seat[];
@@ -176,6 +211,7 @@ type EditorProps = {
   save: (seats: Seat[], name: string, stored: boolean, showId: string) => void;
 };
 export function TicketEditor({
+  kings,
   seats,
   profile,
   save,
@@ -184,9 +220,14 @@ export function TicketEditor({
 }: EditorProps) {
   const savedShow = useTicketShow();
   const [showId, setShowId] = useState(savedShow.id);
-  const show = ticketShows.find(item => item.id === showId) ?? savedShow;
+  const [choice, setChoice] = useState<KingsGroup>(kings?.current ?? "main");
+  const show = kings ? kingsShow : ticketShows.find(item => item.id === showId) ?? savedShow;
   const switchSeats = (group: Seat[], undo = false) => applyPreset(group, undo, show.id);
-  const [draft, setDraft] = useState(seats);
+  const [drafts, setDrafts] = useState(kings?.groups ?? { main: seats, backup: seats });
+  const draft = drafts[choice];
+  function setDraft(update: (current: Seat[]) => Seat[]) {
+    setDrafts(old => ({ ...old, [choice]: update(old[choice]) }));
+  }
   const [name, setName] = useState(profile);
   const next = draft.map(normalizeSeat);
   const ids = next.map(seatId);
@@ -204,19 +245,36 @@ export function TicketEditor({
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready) return;
-        save(next, name.trim(), storeSeats(next), show.id);
+        if (kings) {
+          const updated = { main: drafts.main.map(normalizeSeat), backup: drafts.backup.map(normalizeSeat) };
+          for (const key of ["main", "backup"] as const) {
+            const entries = updated[key];
+            if (!entries.every(validTicket) || new Set(entries.map(seatId)).size !== 4) {
+              setChoice(key);
+              return;
+            }
+          }
+          let stored = true;
+          try { localStorage.setItem(kingsKey, JSON.stringify(updated)); }
+          catch { stored = false; }
+          kings.save(choice, updated, name.trim(), stored);
+        } else save(next, name.trim(), storeSeats(next), show.id);
       }}
     >
       <div className="editShow">
-        <span className="picture" style={ticketArt} />
+        <span className="picture" style={ticketArtFor(show)} />
         <div>
-          <h2>John Summit</h2>
+          <h2>{show.name}</h2>
           <small>
             {show.date} · {show.time}
           </small>
         </div>
         <span className="sample">SEAT PREVIEW</span>
       </div>
+      {kings ? <section className="quickSeats" aria-label="Switch ticket previews">
+        <div className="quickTitle"><h2>Switch tickets</h2></div>
+        <KingsChoices groups={kings.groups} current={choice} select={setChoice} />
+      </section> : <>
       <label className="showDateField">
         Show date
         <select value={show.id} onChange={event => setShowId(event.target.value)}>
@@ -291,6 +349,7 @@ export function TicketEditor({
           )}
         </div>
       </section>
+      </>}
       <h2 className="individualHeading">Edit individual seats</h2>
       <div className="editorGrid">
         <span>Ticket</span>
@@ -507,7 +566,7 @@ export function MyTickets({
               </article>
             ))}
           </div>
-        ) : <UpcomingEventCard openDetails={openOrder} groupSwitch={groupSwitch} />}
+        ) : <UpcomingEventCard openDetails={openOrder} />}
         {notice && past && (
           <div className="seatResult" inert={viewing} aria-hidden={viewing}>
             <span role="status">
@@ -662,7 +721,7 @@ function TicketViewer({
       tabIndex={-1}
       aria-label="Ticket previews"
       aria-roledescription="carousel"
-      className={"pass" + (artist ? "" : " regularViewer") + (leaving ? " closing" : "")}
+      className={"pass" + (artist ? "" : " regularViewer") + (show.id === kingsShow.id ? " kingsViewer" : "") + (leaving ? " closing" : "")}
       onAnimationEnd={(event) => {
         if (
           leaving &&
@@ -700,7 +759,7 @@ function TicketViewer({
             <p>{show.date} · {show.time} · {show.venue}</p>
           </> : <>
             <TicketHeaderLine as="h1" text={show.title} />
-            <TicketHeaderLine as="p" text={`${show.weekday.slice(0, 3)} • ${ticketDay(show)} • ${show.time} - ${show.venue}`} />
+            <TicketHeaderLine as="p" text={`${show.weekday.slice(0, 3)} • ${ticketDay(show)} • ${show.id === kingsShow.id ? show.time.replace(" ", "\u00a0") : show.time} - ${show.venue}`} />
           </>}
         </div>
       </header>

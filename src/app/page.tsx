@@ -35,10 +35,10 @@ import {
   ticketShows,
   type Show,
 } from "./events";
-import { kingsShow, kingsGroups } from "./kings";
+import { kingsShow } from "./kings";
 import { KingsSeatMap } from "./kings-seat-map";
 import { TicketShowContext } from "./ticket-show";
-import { MyTickets, TicketEditor, readSeats, seatId, storeSeats } from "./tickets";
+import { MyTickets, TicketEditor, KingsChoices, readKingsSeats, type KingsGroup, readSeats, seatId, storeSeats } from "./tickets";
 import { Sheet } from "./sheet";
 import { Artwork } from "./artwork";
 import { artistIndex, usePreferences } from "./preferences";
@@ -69,7 +69,7 @@ function Pin() {
   );
 }
 
-const groups: [string, [string, LucideIcon][]][] = [
+const accountGroups: [string, [string, LucideIcon][]][] = [
   [
     "Personalization",
     [
@@ -240,8 +240,12 @@ export default function MasterTicket() {
     [draft, setDraft] = useState(""),
     [menu, setMenu] = useState(0);
   const [past, setPast] = useState(false);
-  const [group, setGroup] = useState<keyof typeof kingsGroups>("main");
-  const kingsSeats = kingsGroups[group];
+  const [group, setGroup] = useState<KingsGroup>("main");
+  const [groups, setGroups] = useState(() => ({
+    main: readKingsSeats("main"), backup: readKingsSeats("backup"),
+  }));
+  const kingsSeats = groups[group];
+  const [editKings, setEditKings] = useState(true);
   const [kingsMap, setKingsMap] = useState(false);
   const [visited, setVisited] = useState(false);
 
@@ -356,6 +360,7 @@ export default function MasterTicket() {
     setSheet("");
   }
   function promptFor(title: string) {
+    if (title === "Edit Details") setEditKings(tab !== 2 || !past);
     setQuery("");
     setDraft("");
     setSheet(title);
@@ -659,16 +664,7 @@ export default function MasterTicket() {
           <TicketShowContext.Provider value={past ? ticketShow : kingsShow}>
             <MyTickets
               past={past} setPast={setPast}
-              groupSwitch={!past && (
-                <div className="kingsGroups" role="group" aria-label="Ticket group">
-                  <button aria-pressed={group === "main"} onClick={() => setGroup("main")}>
-                    <strong>Main</strong>Sections 1 + 2
-                  </button>
-                  <button aria-pressed={group === "backup"} onClick={() => setGroup("backup")}>
-                    <strong>Backup</strong>Section 121
-                  </button>
-                </div>
-              )}
+              groupSwitch={!past && <KingsChoices groups={groups} current={group} select={setGroup} />}
               notice={past ? seatNotice : ""}
               undo={past && previousSeats ? () => switchSeats(previousSeats, true) : undefined}
               openMap={() => past ? openMap(seats[0].Section, seats[0].Row) : setKingsMap(true)}
@@ -688,7 +684,7 @@ export default function MasterTicket() {
           <small>kylefinberg@icloud.com</small>
           {unavailable && <small role="status">Changes last until you reload this page.</small>}
         </header>
-        {groups.map(([title, items]) => (
+        {accountGroups.map(([title, items]) => (
           <section key={title}>
             <h2>{title}</h2>
             {items.map(([text, Icon], i) => {
@@ -880,8 +876,25 @@ export default function MasterTicket() {
                 </button>
               </>
             )}
-            {sheet === "Edit Details" && (
-              <TicketEditor
+            {sheet === "Edit Details" && <>
+              {tab === 3 && <label className="showDateField">Event
+                <select value={editKings ? "kings" : "summit"} onChange={e => setEditKings(e.target.value === "kings")}>
+                  <option value="kings">{kingsShow.title}</option>
+                  <option value="summit">John Summit</option>
+                </select>
+              </label>}
+              <TicketEditor key={editKings ? "kings" : "summit"}
+                kings={editKings ? {
+                  current: group, groups,
+                  save: (choice, updated, name, stored) => {
+                    setGroup(choice);
+                    setGroups(updated);
+                    setPast(false);
+                    change({ profile: name });
+                    setSheet("");
+                    setConfirmation(stored ? "Changes saved" : "Changes last until reload");
+                  },
+                } : undefined}
                 switchSeats={(next, undo, showId) => {
                   change({ ticketShowOverride: showId });
                   switchSeats(next, undo);
@@ -902,7 +915,7 @@ export default function MasterTicket() {
                   );
                 }}
               />
-            )}
+            </>}
             {sheet === "Give Us Feedback" && (
               <>
                 <p>This is a preview. Feedback won’t be sent or saved.</p>
