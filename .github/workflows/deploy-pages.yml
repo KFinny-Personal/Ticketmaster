@@ -24,6 +24,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Refresh homepage from Discovery, keeping bundled data on failure
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: node scripts/refresh-events.mjs
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v5
         with:

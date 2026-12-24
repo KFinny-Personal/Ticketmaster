@@ -82,16 +82,7 @@ export function lineup(city: string, today?: string) {
   const m =
     snapshot.markets.find((m) => m.name === city) ?? snapshot.markets[0];
   const popular = indices(m.popular);
-  // Keep the Friday seat snapshot pinned in the LA discovery rail.
-  // Keep Saturday searchable without showing two Summit cards in this rail.
-  const featured = popular.slice(0, 6);
-  if (m.name === "Los Angeles, California, US") {
-    const summit = featured.findIndex((i) => catalog[i].name === pin.name);
-    if (summit > 0) featured[summit] = featured[0];
-    if (summit < 0) featured.unshift(0);
-    else featured[0] = 0;
-    featured.length = Math.min(featured.length, 6);
-  }
+  const featured = popular.filter(i => !today || catalog[i].localDate >= today).slice(0, 6);
   const soon = indices(m.upcoming).filter(i => !today || catalog[i].localDate >= today);
   const lastMinute = soon.filter(
     (i, n) => soon.findIndex((j) => catalog[j].name === catalog[i].name) === n,
@@ -99,7 +90,7 @@ export function lineup(city: string, today?: string) {
   return {
     featured,
     lastMinute,
-    more: popular.slice(6),
+    more: popular.filter(i => !featured.includes(i) && (!today || catalog[i].localDate >= today)),
     local: new Set([...popular, ...soon]),
   };
 }

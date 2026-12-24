@@ -217,8 +217,11 @@ function normalize(e) {
   };
 }
 async function run() {
-  if ((statSync(keyPath).mode & 0o077) !== 0) throw Error();
-  const key = parseEnv(readFileSync(keyPath, "utf8")).TICKETMASTER_API_KEY;
+  let key = process.env.TICKETMASTER_API_KEY;
+  if (!key) {
+    if ((statSync(keyPath).mode & 0o077) !== 0) throw Error();
+    key = parseEnv(readFileSync(keyPath, "utf8")).TICKETMASTER_API_KEY;
+  }
   if (!/^[a-zA-Z0-9_-]{12,128}$/.test(key || "")) throw Error();
   async function query(options) {
     message = "Discovery request failed. Previous catalog kept.";
@@ -278,10 +281,13 @@ async function run() {
     }
     local.push({ name, popular, upcoming });
   }
-  const national = keep(await query({ classificationName: "Music" }), 6);
-  if (!national.length) throw Error();
-  const summit = await query({ keyword: "John Summit", city: "Los Angeles" });
-  keep(summit, 12, false);
+  const national = keep(await query({}), 6);
+  if (national.length !== 6) throw Error();
+  // Keep previous IDs available to saved profiles and the captured Summit map.
+  const original = JSON.parse(readFileSync(dest, "utf8"));
+  for (const event of original.events) {
+    if (!events.has(event.id) || event.id === pinned) events.set(event.id, event);
+  }
   const payload =
     JSON.stringify(
       {

@@ -7,7 +7,8 @@ import { artistAccess } from "./artist-pass";
 import { useTicketShow } from "./ticket-show";
 import { ticketDay } from "./events";
 import { TicketActions } from "./ticket-actions";
-import { GeneralAdmissionFields, isStandardAdult, ticketArt } from "./ticket-card";
+import { GeneralAdmissionFields, isStandardAdult, ticketArtFor } from "./ticket-card";
+import { hasLounge, LoungePerks } from "./lounge-perks";
 import type { Seat } from "./tickets";
 import "./event-details.css";
 
@@ -29,8 +30,9 @@ export function EventDetails({
   seats, viewing, edit, openMap, openPreview, priceFor, undo, onBack, onHelp,
 }: DetailsProps) {
   const show = useTicketShow();
+  const kings = show.id === "1C0064DABE077B15";
   const address = [show.venueAddress, show.city, show.state].filter(Boolean).join(", ");
-  const mapUrl = "https://maps.apple.com/?q=" + encodeURIComponent(show.venue + ", " + address);
+  const mapUrl = kings ? "https://maps.apple.com/?ll=38.580361,-121.499611&q=Golden+1+Center" : "https://maps.apple.com/?q=" + encodeURIComponent(show.venue + ", " + address);
   const [extras, setExtras] = useState(false);
   const [options, setOptions] = useState(false);
   const summary = useRef<HTMLElement>(null);
@@ -73,7 +75,7 @@ export function EventDetails({
         </header>
       )}
       <div ref={scroll} className="walletBody detailScroll scroll" tabIndex={0} aria-label="Order and venue">
-        <div className="detailPhoto picture" style={ticketArt} />
+        <div className="detailPhoto picture" style={ticketArtFor(show)} />
         <div className="detailContent">
           <section ref={summary} className="detailSummary">
             <p className="detailDate">{show.weekday.slice(0, 3)} • {ticketDay(show)} • {show.time}</p>
@@ -114,13 +116,14 @@ export function EventDetails({
               <>
                 <div className="orderHeading">
                   <div>
-                    <h2>Order #KF-48261</h2>
+                    <h2>{kings ? "Ticket preview" : "Order #KF-48261"}</h2>
                     <p>{ticketCount}</p>
                   </div>
+                  {kings ? <button aria-label="Show sections" onClick={openMap}><MapPin size={22} /></button> :
                   <button aria-label="Order options" aria-expanded={options}
                     onClick={() => setOptions(!options)}>
                     <EllipsisVertical size={22} aria-hidden="true" />
-                  </button>
+                  </button>}
                 </div>
                 {options && (
                   <div className="orderOptions">
@@ -136,7 +139,7 @@ export function EventDetails({
                     const artist = seat.admission === "artist";
                     const isGA = seat.admission === "ga";
                     const price = priceFor(seat);
-                    return (
+                    const ticket = (
                       <button key={index} className={artist ? "orderTicket artistOrder" : isGA ? "orderTicket gaOrderTicket" : "orderTicket"}
                         aria-label={`Open ticket ${index + 1}`}
                         aria-describedby={`order-seat-${index} order-badge-${index}`}
@@ -156,6 +159,9 @@ export function EventDetails({
                         </span>
                       </button>
                     );
+                    return hasLounge(show.id, seat) ? (
+                      <div className="loungeOrder" key={index}>{ticket}<LoungePerks /></div>
+                    ) : ticket;
                   })}
                 </div>
               </>
@@ -164,7 +170,16 @@ export function EventDetails({
           <section className="moreOptions">
             <h2>More Options</h2>
             <a href={mapUrl} target="_blank" rel="noopener noreferrer" aria-label="Open venue in Apple Maps">
-              <span className="coliseumMap"><MapPin size={36} aria-hidden="true" /></span>
+              {kings ? <span className="coliseumMap kingsLocation">
+                {[-1,0,1].flatMap(x => [-1,0].map(y => (
+                  <span key={x+":"+y} style={{
+                    backgroundImage: "url(https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/17/"+(50289+y)+"/"+(21299+x)+")",
+                    left: (50+(x-0.34163)*50)+"%", top: (50+(y-0.00843)*110)+"%",
+                  }} />
+                )))}
+                <MapPin size={36} aria-hidden="true" />
+                <small>Esri · HERE · Garmin · OpenStreetMap contributors</small>
+              </span> : <span className="coliseumMap"><MapPin size={36} aria-hidden="true" /></span>}
               <span className="venueAddress">
                 <span><b>{show.venue}</b><small>{address}</small></span>
                 <ArrowUpRight size={20} aria-hidden="true" />

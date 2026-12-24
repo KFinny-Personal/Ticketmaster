@@ -4,7 +4,7 @@ import {
   ArrowUp, ArrowUpCircle, ArrowUpRight, Check, CircleDollarSign, RefreshCw, Send, WalletCards, X,
 } from "lucide-react";
 import { useTicketShow } from "./ticket-show";
-import { ticketArt } from "./ticket-card";
+import { ticketArtFor } from "./ticket-card";
 import type { Seat } from "./tickets";
 import "./ticket-actions.css";
 
@@ -63,7 +63,7 @@ export function WalletPreview({
         <div className="walletBand">
           <span>{seat.admission === "artist" ? "Artist Pass · Design preview" : "ticketmaster"}</span>
         </div>
-        <div className="walletPhoto picture" style={ticketArt}>
+        <div className="walletPhoto picture" style={ticketArtFor(show)}>
           <h3>{show.name}</h3>
           <span>{show.date} · {show.time}</span>
         </div>
@@ -142,7 +142,7 @@ function ManagePreview({ action, seats, onClose }: {
   return (
     <PreviewSheet title={action + " preview"} closeLabel="Close preview" onClose={onClose}>
       <div className="actionEvent">
-        <span className="picture" style={ticketArt} />
+        <span className="picture" style={ticketArtFor(show)} />
         <div><h3>{show.name}</h3><p>{show.date} · {show.time}</p></div>
       </div>
       <p className="actionNote">{description}</p>

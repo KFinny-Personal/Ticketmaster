@@ -273,3 +273,9 @@
 .orderBarTitle { min-width: 0; flex: 1; }
 .orderBarTitle b, .orderBarTitle small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .orderBarTitle small { margin-top: 2px; color: #c7c7c9; }
+
+/* Two Web Mercator tiles wide, centered on Golden 1 Center at zoom 17. */
+.coliseumMap.kingsLocation { position: relative; overflow: hidden; background: #eae7dd; }
+.kingsLocation > span { position: absolute; width: 50.1%; aspect-ratio: 1; background-size: cover; }
+.kingsLocation svg { transform: translateY(-44%); color: #cf2146; fill: #cf2146; }
+.kingsLocation small { position: absolute; bottom: 0; right: 0; background: #ffffffe6; padding: 2px 4px; color: #333; font-size: 9px; }

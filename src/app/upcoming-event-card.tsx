@@ -1,7 +1,7 @@
 import { CalendarPlus } from "lucide-react";
 import { useTicketShow } from "./ticket-show";
 import { ticketDay, type Show } from "./events";
-import { ticketArt } from "./ticket-card";
+import { ticketArtFor } from "./ticket-card";
 import "./upcoming-event-card.css";
 
 
@@ -24,7 +24,7 @@ function downloadCalendarEvent(show: Show, location: string) {
   const url = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "john-summit.ics";
+  anchor.download = show.id === "1C0064DABE077B15" ? "kings-vs-mavericks.ics" : "john-summit.ics";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -39,7 +39,7 @@ export function UpcomingEventCard({ openDetails }: {
   return (
     <section className="upcomingEvents scroll" aria-labelledby="upcomingEventHeading">
       <div className="upcomingEventBackdrop">
-        <div className="upcomingEventBlur" style={ticketArt} aria-hidden="true" />
+        <div className="upcomingEventBlur" style={ticketArtFor(show)} aria-hidden="true" />
         <header className="upcomingEventHeading">
           <h2 id="upcomingEventHeading">Enjoy Your Event</h2>
           <button type="button" onClick={() => downloadCalendarEvent(show, location)} aria-label="Add event to calendar">
@@ -47,7 +47,7 @@ export function UpcomingEventCard({ openDetails }: {
           </button>
         </header>
         <article className="upcomingEventPoster">
-          <div className="upcomingEventArt" style={ticketArt} aria-hidden="true" />
+          <div className="upcomingEventArt" style={ticketArtFor(show)} aria-hidden="true" />
           <div className="upcomingEventBody">
             <p className="upcomingEventDate">{show.weekday.slice(0, 3)} • {ticketDay(show)} • {show.time}</p>
             <h3>{show.title}</h3>

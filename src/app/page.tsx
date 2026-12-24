@@ -35,6 +35,8 @@ import {
   ticketShows,
   type Show,
 } from "./events";
+import { kingsShow, kingsSeats } from "./kings";
+import { KingsSeatMap } from "./kings-seat-map";
 import { TicketShowContext } from "./ticket-show";
 import { MyTickets, TicketEditor, readSeats, seatId, storeSeats } from "./tickets";
 import { Sheet } from "./sheet";
@@ -106,7 +108,7 @@ const info: Record<string, string> = {
   "Saved Payment Methods":
     "You have no saved payment methods. Payments are disabled in this demo.",
   "Need Help?":
-    "Open John Summit in My Tickets, then tap View Tickets. Swipe to compare samples. Use the order menu to edit seats or switch rows. This site cannot reserve seats or issue tickets.",
+    "Open John Summit under My Tickets → Past, then tap View Tickets. Swipe to compare samples. Use the order menu to edit seats or switch rows. This site cannot reserve seats or issue tickets.",
   Privacy:
     "MasterTicket stores your demo seats in this browser. This demo does not collect your location, send notifications, or connect to a ticketing account.",
   Legal:
@@ -237,6 +239,8 @@ export default function MasterTicket() {
   const [favorites, setFavorites] = useState(false),
     [draft, setDraft] = useState(""),
     [menu, setMenu] = useState(0);
+  const [past, setPast] = useState(false);
+  const [kingsMap, setKingsMap] = useState(false);
   const [visited, setVisited] = useState(false);
 
   useEffect(() => {
@@ -256,7 +260,9 @@ export default function MasterTicket() {
     const times = [1300, 2050, 2900].map((t, i) =>
       setTimeout(
         () => {
-          if (i === 0 && eventId) setActive(catalog.find((show) => show.id === eventId) ?? null);
+          if (i === 0 && new URLSearchParams(location.search).get("preview") === "kings") {
+            setTab(2);
+          } else if (i === 0 && eventId) setActive(catalog.find((show) => show.id === eventId) ?? null);
           setStage((s) => Math.max(i + 1, s));
         },
         matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : t,
@@ -281,6 +287,7 @@ export default function MasterTicket() {
     setSheet("");
   }
   function switchSeats(next: typeof seats, undo = false) {
+    setPast(true);
     const stored = storeSeats(next);
     const changed =
       next.length !== seats.length ||
@@ -647,16 +654,20 @@ export default function MasterTicket() {
       </div>
       <div {...panel(2)}>
         {tab === 2 && (
-          <MyTickets
-            notice={seatNotice}
-            undo={
-              previousSeats ? () => switchSeats(previousSeats, true) : undefined
-            }
-            openMap={() => openMap(seats[0].Section, seats[0].Row)}
-            seats={seats}
-            help={() => promptFor("Need Help?")}
-            edit={() => promptFor("Edit Details")}
-          />
+          <TicketShowContext.Provider value={past ? ticketShow : kingsShow}>
+            <MyTickets
+              past={past} setPast={setPast}
+              notice={past ? seatNotice : ""}
+              undo={past && previousSeats ? () => switchSeats(previousSeats, true) : undefined}
+              openMap={() => past ? openMap(seats[0].Section, seats[0].Row) : setKingsMap(true)}
+              seats={past ? seats : kingsSeats}
+              help={() => promptFor("Need Help?")}
+              edit={() => promptFor("Edit Details")}
+            />
+            {kingsMap && <Sheet title="Golden 1 Center" close={() => setKingsMap(false)}>
+              <KingsSeatMap seats={kingsSeats} />
+            </Sheet>}
+          </TicketShowContext.Provider>
         )}
       </div>
       <div {...panel(3)}>
@@ -751,6 +762,7 @@ export default function MasterTicket() {
             setSeatNotice("");
             setMapOpen(null);
             if (active) closeEvent();
+            setPast(true);
             navigate(2);
             setConfirmation(
               stored ? "Seat preview saved" : "Changes last until reload",

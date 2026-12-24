@@ -3,10 +3,19 @@ import { ArtistPass } from "./artist-pass";
 import { RotateCw } from "lucide-react";
 import "./event-ticket-card.css";
 import { dec11Selection } from "./section107b";
+import type { Show } from "./events";
+import { useTicketShow } from "./ticket-show";
+import { hasLounge, LoungePerks } from "./lounge-perks";
 import type { Seat } from "./tickets";
 
 // The same local artwork is already loaded on Upcoming.
 export const ticketArt = { backgroundImage: "url(" + (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/photos/summit.webp)" };
+export function ticketArtFor(show: Show) {
+  return show.id === "1C0064DABE077B15"
+    ? { backgroundImage: `url("${show.image}")` }
+    : ticketArt;
+}
+
 const fields = ["Section", "Row", "Seat"] as const;
 
 // Decorative artwork only. The pattern contains no seat, order, or admission data.
@@ -80,13 +89,14 @@ type TicketCardProps = {
 };
 
 function EventTicketCard({ seat, price, position }: TicketCardProps) {
+  const show = useTicketShow();
   const isGA = seat.admission === "ga";
   return (
     <article className="ticketCard eventTicketCard" aria-label={position}>
       <div className="ticketBrand">ticketmaster</div>
       <div className="ticketArtwork">
         <PreviewGraphic />
-        <div className="picture" style={ticketArt} />
+        <div className="picture" style={ticketArtFor(show)} />
       </div>
       <div className="passInfo">
         <header className="eventTicketType">
@@ -105,7 +115,9 @@ function EventTicketCard({ seat, price, position }: TicketCardProps) {
             ))}
           </div>
         )}
-        <div className="ticketVenue">All Public Gates</div>
+        {hasLounge(show.id, seat) ? <LoungePerks /> : (
+          <div className="ticketVenue">{show.id === "1C0064DABE077B15" ? show.venue : "All Public Gates"}</div>
+        )}
       </div>
     </article>
   );

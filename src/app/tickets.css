@@ -731,3 +731,7 @@
   color: white;
   font: inherit;
 }
+
+.summitPast { text-align: left; }
+.summitPast strong { display: block; margin: 3px 0; font-size: 18px; }
+.summitPast b { display: block; margin-top: 5px; color: #1267de; font-size: 14px; }

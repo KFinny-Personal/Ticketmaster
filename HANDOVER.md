@@ -1,3 +1,9 @@
+# Kings preview release
+
+Open [Kings](https://kfinny-personal.github.io/Ticketmaster/?preview=kings) or My Tickets → Upcoming. The eight preview seats come from `src/app/kings.ts`. The venue pin opens Apple Maps. The event chart highlights sections only. The Red Hawk Lounge text is supplied preview copy for sections 1 and 2. The original Summit order and its saved settings now open under Past. Use Account → Edit Details for Summit changes. Earlier walkthroughs that assume Summit is upcoming predate this release.
+
+Run `python3 tests/kings_preview.py http://127.0.0.1:43666/Ticketmaster/ chromium webkit` against the Pages export. The Pages build attempts a Discovery refresh using the existing repository secret, retaining bundled data on failure. Check the Home footer and workflow logs for freshness. The refresh changes only the runner’s copy of discovery.json.
+
 # MasterTicket handover
 
 ## Start here

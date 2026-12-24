@@ -367,6 +367,7 @@ export function TicketEditor({
 }
 
 export function MyTickets({
+  past, setPast,
   notice,
   undo,
   help,
@@ -374,6 +375,8 @@ export function MyTickets({
   openMap,
   seats,
 }: {
+  past: boolean;
+  setPast: (value: boolean) => void;
   notice: string;
   undo?: () => void;
   help: () => void;
@@ -383,20 +386,18 @@ export function MyTickets({
 }) {
   const show = useTicketShow();
   const [wallet, setWallet] = useState<string[]>([]);
-  const [past, setPast] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const orderOpener = useRef<HTMLButtonElement | null>(null);
   const orderRoute = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const viewing = preview !== null;
-  const artistOnly = seats.every(seat => seat.admission === "artist");
-  const standaloneOrder = orderOpen && !artistOnly;
+  const standaloneOrder = orderOpen;
 
   function openOrder(button: HTMLButtonElement) {
     orderOpener.current = button;
     if (!window.history.state?.orderDetails) {
-      try { window.history.pushState({ orderDetails: true }, ""); } catch {
+      try { window.history.pushState({ orderDetails: true, past }, ""); } catch {
         // In-app Back also works when the web view restricts history.
       }
     }
@@ -414,7 +415,7 @@ export function MyTickets({
     opener.current = button;
     if (!window.history.state?.ticketPreview) {
       try {
-        window.history.pushState({ ...(standaloneOrder ? { orderDetails: true } : {}), ticketPreview: index + 1 }, "");
+        window.history.pushState({ ...(standaloneOrder ? { orderDetails: true, past } : {}), ticketPreview: index + 1 }, "");
       } catch {
         // Restricted web views still have the in-app controls and edge gesture.
       }
@@ -425,16 +426,16 @@ export function MyTickets({
   useEffect(() => {
     function restore() {
       const state = window.history.state;
+      if (state?.orderDetails) setPast(!!state.past);
       setOrderOpen(Boolean(state?.orderDetails));
       const position = state?.ticketPreview;
       if (Number.isInteger(position) && position >= 1 && position <= seats.length) {
-        setPast(false);
         setPreview(position - 1);
       }
     }
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [seats.length]);
+  }, [seats.length, setPast]);
   useLayoutEffect(() => {
     if (!viewing && opener.current) {
       opener.current.focus({ preventScroll: true });
@@ -449,19 +450,6 @@ export function MyTickets({
       orderOpener.current = null;
     }
   }, [orderOpen]);
-
-  useEffect(() => {
-    // Changing an open order to the artist preset returns to its original
-    // single-screen layout. Consume the extra order entry after dialogs close.
-    if (!artistOnly || !orderOpen) return;
-    function clearOrder() {
-      const state = window.history.state;
-      if (state?.orderDetails && !state.previewLayer && !state.ticketPreview) window.history.back();
-    }
-    clearOrder();
-    window.addEventListener("popstate", clearOrder);
-    return () => window.removeEventListener("popstate", clearOrder);
-  }, [artistOnly, orderOpen]);
 
   const details = (
     <EventDetails
@@ -481,20 +469,27 @@ export function MyTickets({
       <div className="walletOverview" hidden={standaloneOrder}
         inert={standaloneOrder || viewing} aria-hidden={standaloneOrder || viewing}>
         <header className="walletHeader">
-          {artistOnly && <button className="mapLink" onClick={openMap}>Seat map</button>}
-          <h1 className={artistOnly ? undefined : "myEventsTitle"}>My Events{!artistOnly && <span aria-label="United States">🇺🇸</span>}</h1>
+          <h1 className="myEventsTitle">My Events<span aria-label="United States">🇺🇸</span></h1>
           <button onClick={help}>Help</button>
         </header>
         <div className="walletTabs">
           <button aria-pressed={!past} onClick={() => setPast(false)}>
-            Upcoming ({artistOnly ? seats.length : 1})
+            Upcoming (1)
           </button>
           <button aria-pressed={past} onClick={() => setPast(true)}>
-            Past (3)
+            Past ({pastEvents.length + 1})
           </button>
         </div>
         {past ? (
           <div className="walletBody scroll">
+            <button className="pastCard summitPast" onClick={event => openOrder(event.currentTarget)}>
+              <span className="picture" style={ticketArt} />
+              <span><small>{show.date} · Past event</small>
+                <strong>John Summit</strong>
+                <span>{show.venue}</span>
+                <b>View Tickets</b>
+              </span>
+            </button>
             {pastEvents.map(({ image, name, date, place }) => (
               <article className="pastCard" key={image}>
                 <div
@@ -509,8 +504,8 @@ export function MyTickets({
               </article>
             ))}
           </div>
-        ) : artistOnly ? details : <UpcomingEventCard openDetails={openOrder} />}
-        {notice && !past && (
+        ) : <UpcomingEventCard openDetails={openOrder} />}
+        {notice && past && (
           <div className="seatResult" inert={viewing} aria-hidden={viewing}>
             <span role="status">
               <Check size={17} aria-hidden="true" />
