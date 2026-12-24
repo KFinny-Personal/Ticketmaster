@@ -368,7 +368,7 @@ export function TicketEditor({
 }
 
 export function MyTickets({
-  past, setPast,
+  past, setPast, groupSwitch,
   notice,
   undo,
   help,
@@ -376,6 +376,7 @@ export function MyTickets({
   openMap,
   seats,
 }: {
+  groupSwitch: React.ReactNode;
   past: boolean;
   setPast: (value: boolean) => void;
   notice: string;
@@ -454,6 +455,7 @@ export function MyTickets({
 
   const details = (
     <EventDetails
+      groupSwitch={groupSwitch}
       seats={seats}
       viewing={viewing}
       edit={edit}
@@ -505,7 +507,7 @@ export function MyTickets({
               </article>
             ))}
           </div>
-        ) : <UpcomingEventCard openDetails={openOrder} />}
+        ) : <UpcomingEventCard openDetails={openOrder} groupSwitch={groupSwitch} />}
         {notice && past && (
           <div className="seatResult" inert={viewing} aria-hidden={viewing}>
             <span role="status">

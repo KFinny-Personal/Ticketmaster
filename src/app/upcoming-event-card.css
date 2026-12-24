@@ -41,7 +41,7 @@
 }
 .upcomingEventBody {
   position: relative;
-  padding: 24px 16px 44px;
+  padding: 24px 16px 16px;
 }
 .upcomingEventDate {
   position: absolute;
@@ -91,3 +91,36 @@
   inset: 0;
 }
 .upcomingEvents button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+
+.kingsGroups {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  margin: 0 16px 14px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #313136;
+}
+.kingsGroups button {
+  flex: 1;
+  min-height: 50px;
+  border-radius: 7px;
+  color: #d6d6db;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+}
+.kingsGroups strong { display: block; font-size: 15px; }
+.kingsGroups button[aria-pressed="true"] { background: #fff; color: #1249c4; }
+.kingsGroups button:focus-visible { outline: 2px solid #74baff; outline-offset: 1px; }
+
+@media (max-height: 740px) {
+  .upcomingEventBackdrop { padding-block: 0 10px; }
+  .upcomingEventArt { height: 23dvh; aspect-ratio: auto; }
+  .upcomingEventHeading { min-height: 44px; }
+  .upcomingEventBody { padding-block: 14px 10px; }
+  .upcomingEventBody h3 { font-size: 26px; }
+  .upcomingEventLocation { margin-top: 7px; }
+  .kingsGroups { margin-bottom: 9px; }
+}

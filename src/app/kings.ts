@@ -15,11 +15,13 @@ export const kingsShow: Show = {
   safeTix: null, allInclusivePricing: null, priceRanges: [], lineup: [],
 };
 
-export const kingsSeats: Seat[] = [
-  ...["1","2","3","4"].map(Seat => ({ Section: "121", Row: "B", Seat })),
-  ...["5","6"].map(Seat => ({ Section: "2", Row: "3", Seat })),
-  ...["1","2"].map(Seat => ({ Section: "1", Row: "2", Seat })),
-];
+export const kingsGroups: Record<"main" | "backup", Seat[]> = {
+  main: [
+    ...["1", "2"].map(Seat => ({ Section: "1", Row: "2", Seat })),
+    ...["5", "6"].map(Seat => ({ Section: "2", Row: "3", Seat })),
+  ],
+  backup: ["1", "2", "3", "4"].map(Seat => ({ Section: "121", Row: "B", Seat })),
+};
 
 // Supplied per-seat preview amounts, independent of Discovery event ranges.
 export function kingsPrice(show: Show, seat: Seat) {

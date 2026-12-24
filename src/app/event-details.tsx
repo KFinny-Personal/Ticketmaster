@@ -16,6 +16,7 @@ import "./event-details.css";
 
 
 type DetailsProps = {
+  groupSwitch: React.ReactNode;
   seats: Seat[];
   viewing: boolean;
   edit: () => void;
@@ -28,7 +29,7 @@ type DetailsProps = {
 };
 
 export function EventDetails({
-  seats, viewing, edit, openMap, openPreview, priceFor, undo, onBack, onHelp,
+  groupSwitch, seats, viewing, edit, openMap, openPreview, priceFor, undo, onBack, onHelp,
 }: DetailsProps) {
   const show = useTicketShow();
   const kings = show.id === "1C0064DABE077B15";
@@ -87,6 +88,7 @@ export function EventDetails({
                 <Tickets size={19} aria-hidden="true" />{ticketCount}
               </b>
             </div>
+            {groupSwitch}
             <button className="viewTickets" onClick={event => openPreview(0, event.currentTarget)}>
               <ScanBarcode size={21} aria-hidden="true" /> View Tickets
             </button>

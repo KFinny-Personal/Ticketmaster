@@ -35,7 +35,7 @@ import {
   ticketShows,
   type Show,
 } from "./events";
-import { kingsShow, kingsSeats } from "./kings";
+import { kingsShow, kingsGroups } from "./kings";
 import { KingsSeatMap } from "./kings-seat-map";
 import { TicketShowContext } from "./ticket-show";
 import { MyTickets, TicketEditor, readSeats, seatId, storeSeats } from "./tickets";
@@ -240,6 +240,8 @@ export default function MasterTicket() {
     [draft, setDraft] = useState(""),
     [menu, setMenu] = useState(0);
   const [past, setPast] = useState(false);
+  const [group, setGroup] = useState<keyof typeof kingsGroups>("main");
+  const kingsSeats = kingsGroups[group];
   const [kingsMap, setKingsMap] = useState(false);
   const [visited, setVisited] = useState(false);
 
@@ -657,6 +659,16 @@ export default function MasterTicket() {
           <TicketShowContext.Provider value={past ? ticketShow : kingsShow}>
             <MyTickets
               past={past} setPast={setPast}
+              groupSwitch={!past && (
+                <div className="kingsGroups" role="group" aria-label="Ticket group">
+                  <button aria-pressed={group === "main"} onClick={() => setGroup("main")}>
+                    <strong>Main</strong>Sections 1 + 2
+                  </button>
+                  <button aria-pressed={group === "backup"} onClick={() => setGroup("backup")}>
+                    <strong>Backup</strong>Section 121
+                  </button>
+                </div>
+              )}
               notice={past ? seatNotice : ""}
               undo={past && previousSeats ? () => switchSeats(previousSeats, true) : undefined}
               openMap={() => past ? openMap(seats[0].Section, seats[0].Row) : setKingsMap(true)}
