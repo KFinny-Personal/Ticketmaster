@@ -1,3 +1,4 @@
+import { kingsPrice } from "./kings";
 import { showLayer } from "./dialog-history";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WalletPreview } from "./ticket-actions";
@@ -611,6 +612,7 @@ function TicketViewer({
     }
   }, [index, leaving]);
   const current = seats[index];
+  const amount = kingsPrice(show, current);
   const artist = current.admission === "artist";
   const pricing = useEventPrice(show);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -791,11 +793,11 @@ function TicketViewer({
               <div key={field}><dt>{field}</dt><dd>{current[field]}</dd></div>
             ))}
             {isStandardAdult(current, listedPrice(current, show)) && <div><dt>Ticket type</dt><dd>Standard Adult</dd></div>}
-            <div><dt>{current.admission === "ga" ? "Ticket price" : listedPrice(current, show) ? "Seat · Dec 10" : "Seat price"}</dt><dd>{listedPrice(current, show) || "Not listed"}</dd></div>
+            <div><dt>{current.admission === "ga" ? "Ticket price" : listedPrice(current, show) ? "Seat · Dec 10" : "Seat price"}</dt><dd>{amount || listedPrice(current, show) || "Not listed"}</dd></div>
             {pricing.ranges.map(label => <div key={label}><dt>{current.admission === "ga" ? "Event range" : "Range"}</dt><dd>{label}</dd></div>)}
 
           </dl>
-          <p>Price check · {pricing.checked}</p>
+          {amount ? <p>Preview price per ticket</p> : <p>Price check · {pricing.checked}</p>}
           {show.url && <a className="officialPriceLink" href={show.url} target="_blank" rel="noopener noreferrer">Check prices on Ticketmaster ↗</a>}
         </div>
       </dialog>

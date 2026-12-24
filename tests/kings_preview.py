@@ -16,6 +16,7 @@ with sync_playwright() as pw:
   tap("View Tickets")
   seats=[('121','B',str(i)) for i in range(1,5)]+[('2','3','5'),('2','3','6'),('1','2','1'),('1','2','2')]
   expect(p.locator('.orderFields b')).to_have_text([v for seat in seats for v in seat])
+  expect(p.locator('.orderTicket > strong span')).to_have_text(['']*4+['$1,210.00']*2+['$4,485.96']*2)
   expect(p.locator('.loungeOrder')).to_have_count(4)
   p.locator('.loungeOrder .loungePerks').first.tap()
   expect(p.locator('.loungeDetails[open]')).to_contain_text('Access to Red Hawk Lounge. Includes F&B.')
@@ -36,6 +37,15 @@ with sync_playwright() as pw:
    expect(p.locator('.ticketSlide:not([inert]) .seatInfo strong')).to_have_text(list(seat))
    perk=p.locator('.ticketSlide:not([inert]) .loungePerks')
    expect(perk).to_have_count(int(i>=4))
+   amount = "$1,210.00" if i in (4,5) else "$4,485.96" if i in (6,7) else ""
+   if amount:
+    expect(p.locator('.ticketSlide:not([inert]) .eventTicketType')).to_contain_text(amount)
+    tap('Ticket Info')
+    expect(p.locator('.ticketDetails[open] dl')).to_contain_text(amount)
+    tap('Close ticket info')
+    p.wait_for_function("!history.state?.previewLayer")
+   else:
+    expect(p.locator('.ticketSlide:not([inert]) .eventTicketType')).not_to_contain_text('$')
    if i==5:
     p.screenshot(path=gettempdir()+'/'+engine+'-viewer.png')
     perk.tap()

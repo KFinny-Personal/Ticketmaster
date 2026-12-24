@@ -20,3 +20,11 @@ export const kingsSeats: Seat[] = [
   ...["5","6"].map(Seat => ({ Section: "2", Row: "3", Seat })),
   ...["1","2"].map(Seat => ({ Section: "1", Row: "2", Seat })),
 ];
+
+// Supplied per-seat preview amounts, independent of Discovery event ranges.
+export function kingsPrice(show: Show, seat: Seat) {
+  if (show.id !== kingsShow.id || seat.admission) return "";
+  if (seat.Section === "1" && seat.Row === "2" && ["1", "2"].includes(seat.Seat)) return "$4,485.96";
+  if (seat.Section === "2" && seat.Row === "3" && ["5", "6"].includes(seat.Seat)) return "$1,210.00";
+  return "";
+}
