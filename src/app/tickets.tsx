@@ -1,4 +1,4 @@
-import { kingsPrice, kingsGroups, kingsShow } from "./kings";
+import { kingsGroups, kingsShow } from "./kings";
 import { showLayer } from "./dialog-history";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WalletPreview } from "./ticket-actions";
@@ -566,7 +566,7 @@ export function MyTickets({
               </article>
             ))}
           </div>
-        ) : <UpcomingEventCard openDetails={openOrder} />}
+        ) : <UpcomingEventCard seats={seats} openDetails={openOrder} />}
         {notice && past && (
           <div className="seatResult" inert={viewing} aria-hidden={viewing}>
             <span role="status">
@@ -673,7 +673,7 @@ function TicketViewer({
     }
   }, [index, leaving]);
   const current = seats[index];
-  const amount = kingsPrice(show, current);
+  const kings = show.id === kingsShow.id;
   const artist = current.admission === "artist";
   const pricing = useEventPrice(show);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -854,12 +854,12 @@ function TicketViewer({
               <div key={field}><dt>{field}</dt><dd>{current[field]}</dd></div>
             ))}
             {isStandardAdult(current, listedPrice(current, show)) && <div><dt>Ticket type</dt><dd>Standard Adult</dd></div>}
-            <div><dt>{current.admission === "ga" ? "Ticket price" : listedPrice(current, show) ? "Seat · Dec 10" : "Seat price"}</dt><dd>{amount || listedPrice(current, show) || "Not listed"}</dd></div>
-            {pricing.ranges.map(label => <div key={label}><dt>{current.admission === "ga" ? "Event range" : "Range"}</dt><dd>{label}</dd></div>)}
+            {!kings && <div><dt>{current.admission === "ga" ? "Ticket price" : listedPrice(current, show) ? "Seat · Dec 10" : "Seat price"}</dt><dd>{listedPrice(current, show) || "Not listed"}</dd></div>}
+            {!kings && pricing.ranges.map(label => <div key={label}><dt>{current.admission === "ga" ? "Event range" : "Range"}</dt><dd>{label}</dd></div>)}
 
           </dl>
-          {amount ? <p>Preview price per ticket</p> : <p>Price check · {pricing.checked}</p>}
-          {show.url && <a className="officialPriceLink" href={show.url} target="_blank" rel="noopener noreferrer">Check prices on Ticketmaster ↗</a>}
+          {!kings && <p>Price check · {pricing.checked}</p>}
+          {!kings && show.url && <a className="officialPriceLink" href={show.url} target="_blank" rel="noopener noreferrer">Check prices on Ticketmaster ↗</a>}
         </div>
       </dialog>
     </article>

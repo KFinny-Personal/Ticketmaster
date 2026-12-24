@@ -1,4 +1,4 @@
-import { ArrowLeft, Info, CopyPlus } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { showLayer } from "./dialog-history";
@@ -46,8 +46,7 @@ export function LoungePerks() {
   return (
     <>
       <button type="button" className="loungePerks" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <strong><CopyPlus size={20} aria-hidden="true" /> Perks Included <Info size={18} aria-hidden="true" /></strong>
-        <span><LoungeIcon size={12} /> RED HAWK LOUNGE</span>
+        <LoungeIcon size={16} /> Red Hawk Lounge <Info size={14} aria-hidden="true" />
       </button>
       {open && <LoungeDetails close={() => setOpen(false)} />}
     </>

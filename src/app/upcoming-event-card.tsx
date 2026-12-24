@@ -1,3 +1,5 @@
+import { kingsPrice } from "./kings";
+import type { Seat } from "./tickets";
 import { CalendarPlus } from "lucide-react";
 import { useTicketShow } from "./ticket-show";
 import { ticketDay, type Show } from "./events";
@@ -31,10 +33,19 @@ function downloadCalendarEvent(show: Show, location: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function UpcomingEventCard({ openDetails }: {
+export function UpcomingEventCard({ openDetails, seats }: {
+  seats: Seat[];
   openDetails: (button: HTMLButtonElement) => void;
 }) {
   const show = useTicketShow();
+  const rows = new Map<string, { section: string; row: string; price: string; numbers: string[] }>();
+  for (const seat of seats) {
+    const price = kingsPrice(show, seat);
+    const key = [seat.Section, seat.Row, price].join(":");
+    const row = rows.get(key) ?? { section: seat.Section, row: seat.Row, price, numbers: [] };
+    row.numbers.push(seat.Seat);
+    rows.set(key, row);
+  }
   const location = `${show.venue} - ${show.city}, ${show.state}`;
   return (
     <section className="upcomingEvents scroll" aria-labelledby="upcomingEventHeading">
@@ -52,6 +63,14 @@ export function UpcomingEventCard({ openDetails }: {
             <p className="upcomingEventDate">{show.weekday.slice(0, 3)} • {ticketDay(show)} • {show.time}</p>
             <h3>{show.title}</h3>
             <p className="upcomingEventLocation">{location}</p>
+            <ul className="seatSummary" aria-label="Seats and prices">
+              {Array.from(rows, ([key, row]) => (
+                <li key={key}>
+                  <span>Sec {row.section} · Row {row.row} · {row.numbers.length === 1 ? "Seat" : "Seats"} {row.numbers.join(", ")}</span>
+                  {row.price && <strong>{row.price} each</strong>}
+                </li>
+              ))}
+            </ul>
           </div>
           <button className="upcomingEventOpen" type="button"
             onClick={event => openDetails(event.currentTarget)}>

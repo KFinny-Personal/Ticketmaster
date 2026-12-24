@@ -1,4 +1,3 @@
-import { kingsPrice } from "./kings";
 import { useState } from "react";
 import { ArtistPass } from "./artist-pass";
 import { RotateCw } from "lucide-react";
@@ -92,7 +91,6 @@ type TicketCardProps = {
 function EventTicketCard({ seat, price, position }: TicketCardProps) {
   const show = useTicketShow();
   const isGA = seat.admission === "ga";
-  const amount = kingsPrice(show, seat);
   return (
     <article className="ticketCard eventTicketCard" aria-label={position}>
       <div className="ticketBrand">ticketmaster</div>
@@ -102,7 +100,7 @@ function EventTicketCard({ seat, price, position }: TicketCardProps) {
       </div>
       <div className="passInfo">
         <header className="eventTicketType">
-          <h2>{isGA ? "Artist Presale" : isStandardAdult(seat, price) ? "Standard Adult" : "Selected seat"}{amount && <span style={{float: "right"}}>{amount}</span>}</h2>
+          <h2>{isGA ? "Artist Presale" : isStandardAdult(seat, price) ? "Standard Adult" : "Selected seat"}</h2>
           <p>{isGA ? "General Admission Ticket" : "Reserved Seat Ticket"}</p>
         </header>
         {isGA ? <GeneralAdmissionFields section={seat.Section} /> : (

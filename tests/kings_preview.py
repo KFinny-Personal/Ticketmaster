@@ -12,6 +12,9 @@ with sync_playwright() as pw:
   def tap(name): p.get_by_role("button",name=name,exact=True).tap()
   p.goto(url+'?preview=kings')
   expect(p.locator('.upcomingEventBody')).to_contain_text('Dallas Mavericks')
+  expect(p.locator(".seatSummary li")).to_have_text([
+   "Sec 1 · Row 2 · Seats 1, 2$4,485.96 each", "Sec 2 · Row 3 · Seats 5, 6$1,210.00 each"])
+  p.wait_for_load_state("networkidle")
   p.screenshot(path=gettempdir()+'/'+engine+'-art.png')
   main = "Main Sections 1 + 2"
   backup = "Backup Section 121"
@@ -23,10 +26,9 @@ with sync_playwright() as pw:
     tap(backup)
    seats = ([("1","2","1"), ("1","2","2"), ("2","3","5"), ("2","3","6")]
             if is_main else [("121","B",str(i)) for i in range(1,5)])
-   amounts = ["$4,485.96"]*2 + ["$1,210.00"]*2 if is_main else [""]*4
    expect(p.locator(".detailLocation b")).to_contain_text("4 Tickets")
    expect(p.locator(".orderFields b")).to_have_text([v for seat in seats for v in seat])
-   expect(p.locator(".orderTicket > strong span")).to_have_text(amounts)
+   expect(p.locator(".eventDetails")).not_to_contain_text("$")
    expect(p.locator(".loungeOrder")).to_have_count(4 if is_main else 0)
    if is_main:
     p.locator(".loungeOrder .loungePerks").first.tap()
@@ -47,13 +49,16 @@ with sync_playwright() as pw:
     expect(active.locator(".seatInfo strong")).to_have_text(list(seat))
     expect(active.locator(".loungePerks")).to_have_count(int(is_main))
     if is_main:
-     expect(active.locator(".eventTicketType")).to_contain_text(amounts[i])
-     tap("Ticket Info")
-     expect(p.locator(".ticketDetails[open] dl")).to_contain_text(amounts[i])
-     tap("Close ticket info")
-     p.wait_for_function("!history.state?.previewLayer")
-    else:
-     expect(active.locator(".eventTicketType")).not_to_contain_text("$")
+     assert active.locator(".loungePerks").evaluate("el => el.offsetHeight <= 44 && getComputedStyle(el).display === 'flex'")
+    expect(active).not_to_contain_text("$")
+    tap("Ticket Info")
+    expect(p.locator(".ticketDetails[open]")).not_to_contain_text("$")
+    tap("Close ticket info")
+    p.wait_for_function("!history.state?.previewLayer")
+    if is_main and i == 1:
+     active.locator(".loungePerks").tap()
+     expect(p.locator(".loungeDetails[open]")).to_be_visible()
+     tap("Back to tickets")
    expect(p.get_by_role("button",name="Next ticket")).to_be_disabled()
    tap("Back to Event Details")
    expect(p.locator(".pass")).to_have_count(0)
@@ -73,6 +78,8 @@ with sync_playwright() as pw:
   p.get_by_label("Ticket 1 Seat",exact=True).fill("12")
   tap("Save changes")
   tap("My Tickets")
+  expect(p.locator(".seatSummary")).to_contain_text("Sec 121")
+  expect(p.locator(".seatSummary")).not_to_contain_text("$")
   tap("View Tickets")
   expect(p.locator(".orderFields b").nth(2)).to_have_text("12")
   p.goto(url+"?preview=kings")

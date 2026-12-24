@@ -41,7 +41,7 @@
 }
 .upcomingEventBody {
   position: relative;
-  padding: 24px 16px 44px;
+  padding: 18px 16px 14px;
 }
 .upcomingEventDate {
   position: absolute;
@@ -91,3 +91,25 @@
   inset: 0;
 }
 .upcomingEvents button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+
+.seatSummary { list-style: none; margin: 14px 0 0; padding: 0; }
+.seatSummary li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: #dedee3;
+  border-top: 1px solid #363639;
+}
+.seatSummary strong { color: white; font-variant-numeric: tabular-nums; }
+@media (max-height: 740px) {
+  .upcomingEventBackdrop { padding-block: 0 10px; }
+  .upcomingEventArt { height: 23dvh; aspect-ratio: auto; }
+  .upcomingEventBody { padding-block: 12px 6px; }
+  .upcomingEventBody h3 { font-size: 26px; }
+  .upcomingEventLocation, .seatSummary { margin-top: 7px; }
+}
