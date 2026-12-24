@@ -121,7 +121,7 @@ export function readKingsSeats(group: KingsGroup): Seat[] {
   return kingsGroups[group];
 }
 
-export function KingsChoices({ groups, current, select }: {
+function KingsChoices({ groups, current, select }: {
   groups: typeof kingsGroups;
   current: KingsGroup;
   select: (choice: KingsGroup) => void;
@@ -271,18 +271,14 @@ export function TicketEditor({
         </div>
         <span className="sample">SEAT PREVIEW</span>
       </div>
-      {kings ? <section className="quickSeats" aria-label="Switch ticket previews">
-        <div className="quickTitle"><h2>Switch tickets</h2></div>
-        <KingsChoices groups={kings.groups} current={choice} select={setChoice} />
-      </section> : <>
-      <label className="showDateField">
+      {!kings && <label className="showDateField">
         Show date
         <select value={show.id} onChange={event => setShowId(event.target.value)}>
           {ticketShows.map(item => (
             <option key={item.id} value={item.id}>{item.weekday}, {ticketDay(item)} · {item.time}</option>
           ))}
         </select>
-      </label>
+      </label>}
       <section
         className="quickSeats"
         aria-label="Switch ticket previews"
@@ -290,6 +286,7 @@ export function TicketEditor({
         <div className="quickTitle">
           <h2>Switch tickets</h2>
         </div>
+        {kings ? <KingsChoices groups={drafts} current={choice} select={setChoice} /> : <>
         <button
           className="floorPresalePreset"
           type="button"
@@ -348,8 +345,8 @@ export function TicketEditor({
             </button>
           )}
         </div>
+        </>}
       </section>
-      </>}
       <h2 className="individualHeading">Edit individual seats</h2>
       <div className="editorGrid">
         <span>Ticket</span>
@@ -427,7 +424,7 @@ export function TicketEditor({
 }
 
 export function MyTickets({
-  past, setPast, groupSwitch,
+  past, setPast,
   notice,
   undo,
   help,
@@ -435,7 +432,6 @@ export function MyTickets({
   openMap,
   seats,
 }: {
-  groupSwitch: React.ReactNode;
   past: boolean;
   setPast: (value: boolean) => void;
   notice: string;
@@ -514,7 +510,6 @@ export function MyTickets({
 
   const details = (
     <EventDetails
-      groupSwitch={groupSwitch}
       seats={seats}
       viewing={viewing}
       edit={edit}

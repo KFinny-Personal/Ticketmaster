@@ -5,11 +5,22 @@ url=sys.argv[1]
 with sync_playwright() as pw:
  for engine in sys.argv[2:]:
   b=getattr(pw,engine).launch()
-  p=b.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True,reduced_motion='reduce')
+  viewport = dict(width=375,height=667) if engine == "webkit" else dict(width=390,height=844)
+  p=b.new_page(viewport=viewport,is_mobile=True,has_touch=True,reduced_motion='reduce')
   p.set_default_timeout(5000)
   p.on("pageerror",lambda e:print(e))
   p.on("requestfailed",lambda r:print(r.url,r.failure))
   def tap(name): p.get_by_role("button",name=name,exact=True).tap()
+  def edit_order():
+   tap("Order options")
+   expect(p.locator(".orderOptions button")).to_have_text(["Edit seats or switch rows"])
+   if p.locator(".orderOptions").is_visible():
+    assert p.locator(".orderOptions button").evaluate("""button => {
+      const r = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+    }"""), "Edit action is covered or off screen"
+   tap("Edit seats or switch rows")
+   expect(p.locator(".ticketEditor .quickSeats")).to_be_visible()
   p.goto(url+'?preview=kings')
   expect(p.locator('.upcomingEventBody')).to_contain_text('Dallas Mavericks')
   expect(p.locator(".seatSummary li")).to_have_text([
@@ -22,8 +33,9 @@ with sync_playwright() as pw:
   tap("View Tickets")
   for is_main in (True, False):
    if not is_main:
-    tap("Order options")
+    edit_order()
     tap(backup)
+    tap("Save changes")
    seats = ([("1","2","1"), ("1","2","2"), ("2","3","5"), ("2","3","6")]
             if is_main else [("121","B",str(i)) for i in range(1,5)])
    expect(p.locator(".detailLocation b")).to_contain_text("4 Tickets")
@@ -62,8 +74,7 @@ with sync_playwright() as pw:
    expect(p.get_by_role("button",name="Next ticket")).to_be_disabled()
    tap("Back to Event Details")
    expect(p.locator(".pass")).to_have_count(0)
-  tap("Order options")
-  tap("Edit seats or switch rows")
+  edit_order()
   expect(p.get_by_label("Ticket 1 Section",exact=True)).to_have_value("121")
   tap(main)
   expect(p.get_by_label("Ticket 1 Section",exact=True)).to_have_value("1")
@@ -85,8 +96,9 @@ with sync_playwright() as pw:
   p.goto(url+"?preview=kings")
   tap("View Tickets")
   expect(p.locator(".orderFields b").first).to_have_text("1")
-  tap("Order options")
-  p.locator(".orderOptions button").filter(has_text="Backup").tap()
+  edit_order()
+  tap(backup)
+  tap("Save changes")
   expect(p.locator(".orderFields b").nth(2)).to_have_text("12")
   p.goto(url)
   print(p.get_by_text('Events from Ticketmaster',exact=False).first.text_content())
@@ -96,6 +108,9 @@ with sync_playwright() as pw:
   p.locator('.summitPast').tap()
   expect(p.locator('.detailSummary h1')).to_contain_text('JOHN SUMMIT')
   expect(p.locator('.orderTicket')).to_have_count(6)
+  edit_order()
+  expect(p.locator(".ticketEditor .editShow h2")).to_have_text("John Summit")
+  tap("Close")
   tap('View Tickets')
   expect(p.locator('.ticketSlide:not([inert]) .seatInfo strong')).to_have_text(['107B','6','9'])
   expect(p.locator('.loungePerks')).to_have_count(0)

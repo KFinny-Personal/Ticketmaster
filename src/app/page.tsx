@@ -38,7 +38,7 @@ import {
 import { kingsShow } from "./kings";
 import { KingsSeatMap } from "./kings-seat-map";
 import { TicketShowContext } from "./ticket-show";
-import { MyTickets, TicketEditor, KingsChoices, readKingsSeats, type KingsGroup, readSeats, seatId, storeSeats } from "./tickets";
+import { MyTickets, TicketEditor, readKingsSeats, type KingsGroup, readSeats, seatId, storeSeats } from "./tickets";
 import { Sheet } from "./sheet";
 import { Artwork } from "./artwork";
 import { artistIndex, usePreferences } from "./preferences";
@@ -664,7 +664,6 @@ export default function MasterTicket() {
           <TicketShowContext.Provider value={past ? ticketShow : kingsShow}>
             <MyTickets
               past={past} setPast={setPast}
-              groupSwitch={!past && <KingsChoices groups={groups} current={group} select={setGroup} />}
               notice={past ? seatNotice : ""}
               undo={past && previousSeats ? () => switchSeats(previousSeats, true) : undefined}
               openMap={() => past ? openMap(seats[0].Section, seats[0].Row) : setKingsMap(true)}

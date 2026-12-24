@@ -15,7 +15,6 @@ import "./event-details.css";
 
 
 type DetailsProps = {
-  groupSwitch: React.ReactNode;
   seats: Seat[];
   viewing: boolean;
   edit: () => void;
@@ -28,7 +27,7 @@ type DetailsProps = {
 };
 
 export function EventDetails({
-  groupSwitch, seats, viewing, edit, openMap, openPreview, priceFor, undo, onBack, onHelp,
+  seats, viewing, edit, openMap, openPreview, priceFor, undo, onBack, onHelp,
 }: DetailsProps) {
   const show = useTicketShow();
   const kings = show.id === "1C0064DABE077B15";
@@ -127,7 +126,6 @@ export function EventDetails({
                 </div>
                 {options && (
                   <div className="orderOptions">
-                    {groupSwitch && <div onClick={() => setOptions(false)}>{groupSwitch}</div>}
                     <button onClick={() => { setOptions(false); edit(); }} aria-haspopup="dialog">
                       <Pencil size={18} aria-hidden="true" /> Edit seats or switch rows
                       <ChevronRight size={18} aria-hidden="true" />
